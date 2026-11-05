@@ -4,11 +4,13 @@ from fastapi import FastAPI
 
 from app.api import auth, documents
 from app.database.session import init_db
+from app.services.indexing import fail_interrupted_documents
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    fail_interrupted_documents()
     yield
 
 

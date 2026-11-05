@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,12 +9,14 @@ from app.database.session import get_db
 from app.models import Document, User
 from app.schemas.documents import SUBJECTS, DocumentOut, DocumentStatusOut
 from app.services import document_service as svc
+from app.services.indexing import process_document
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 @router.post("/upload", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 async def upload(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     subject: str = Form("기타"),
     user: User = Depends(get_current_user),
@@ -33,7 +35,7 @@ async def upload(
     )
     db.add(doc)
     db.commit()
-    # TODO(Day 3): BackgroundTasks 로 텍스트 추출 → 청킹 → 임베딩 → status 갱신 → 원본 삭제
+    background_tasks.add_task(process_document, doc.id)
     return doc
 
 

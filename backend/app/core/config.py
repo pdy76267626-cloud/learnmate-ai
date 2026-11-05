@@ -16,8 +16,16 @@ class Settings(BaseSettings):
     max_upload_mb: int = 20
     upload_dir: str = "storage/uploads"
 
-    # 임베딩 차원 (Gemini embedding 모델을 768차원으로 사용)
+    # 임베딩 (Gemini embedding 모델을 768차원으로 사용)
     embedding_dim: int = 768
+    embedding_model: str = "gemini-embedding-001"
+    embedding_batch_size: int = 50
+
+    # 문서 처리 한도 (무료 티어 호출량 보호)
+    max_pages: int = 150
+    max_chunks_per_doc: int = 400
+    chunk_size: int = 900  # 글자 수
+    chunk_overlap: int = 150
 
 
 settings = Settings()

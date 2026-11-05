@@ -1,5 +1,4 @@
 import uuid
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,16 +8,22 @@ from app.core.config import settings
 from app.database.session import SessionLocal
 from app.main import app
 from app.models import Document, DocumentChunk
-from tests.conftest import signup
+from tests.conftest import make_pdf, signup
 
-PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
-TXT = "RAG는 검색 증강 생성입니다.".encode()
+PDF = make_pdf(["RAG는 검색 증강 생성입니다. 외부 지식을 검색해 답변에 활용합니다."])
+TXT = "RAG는 검색 증강 생성입니다. 외부 지식을 검색해 답변에 활용합니다.".encode()
 
 
 @pytest.fixture(autouse=True)
 def tmp_uploads(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path / "uploads"))
     return tmp_path / "uploads"
+
+
+@pytest.fixture()
+def no_pipeline(monkeypatch):
+    """백그라운드 처리를 건너뛰어 'processing' 상태·원본 파일이 남은 상태를 테스트."""
+    monkeypatch.setattr("app.api.documents.process_document", lambda _id: None)
 
 
 @pytest.fixture()
@@ -42,18 +47,26 @@ def test_requires_login():
         assert upload(c).status_code == 401
 
 
-def test_upload_pdf_and_txt(client, tmp_uploads):
+def test_upload_pdf_and_txt_are_indexed(client, tmp_uploads):
     signup(client)
     r = upload(client)
     assert r.status_code == 201
-    body = r.json()
-    assert body["status"] == "processing" and body["file_type"] == "pdf"
-    assert body["title"] == "a.pdf" and body["subject"] == "RAG/LLM"
-    assert "file_path" not in body  # 서버 경로 노출 금지
+    assert "file_path" not in r.json()  # 서버 경로 노출 금지
     assert upload(client, "n.txt", TXT, "text/plain").status_code == 201
-    saved = list(tmp_uploads.rglob("*.*"))
-    assert len(saved) == 2
-    assert all(len(p.stem) == 32 for p in saved)  # 서버가 만든 uuid 파일명
+
+    docs = client.get("/api/v1/documents").json()
+    assert len(docs) == 2
+    assert all(d["status"] == "completed" and d["chunk_count"] > 0 for d in docs)
+    assert {d["file_type"] for d in docs} == {"pdf", "txt"}
+    assert not list(tmp_uploads.rglob("*.*"))  # 처리 후 원본은 삭제됨
+
+
+def test_upload_response_is_processing_then_status_completed(client):
+    signup(client)
+    body = upload(client).json()
+    assert body["title"] == "a.pdf" and body["subject"] == "RAG/LLM"
+    st = client.get(f"/api/v1/documents/{body['id']}/status").json()
+    assert st["status"] == "completed" and st["chunk_count"] > 0 and st["error_message"] is None
 
 
 @pytest.mark.parametrize(
@@ -82,12 +95,14 @@ def test_rejects_too_large(client, tmp_uploads, monkeypatch):
     assert not list(tmp_uploads.rglob("*.*"))
 
 
-def test_path_traversal_filename_is_sanitized(client, tmp_uploads):
+def test_path_traversal_filename_is_sanitized(client, tmp_uploads, no_pipeline):
     signup(client)
     r = upload(client, "../../etc/evil.txt", TXT, "text/plain")
     assert r.status_code == 201
     assert r.json()["title"] == "evil.txt"
-    assert all(tmp_uploads in p.parents for p in tmp_uploads.rglob("*.txt"))
+    files = list(tmp_uploads.rglob("*.txt"))
+    assert len(files) == 1 and tmp_uploads in files[0].parents
+    assert len(files[0].stem) == 32  # 서버가 만든 uuid 파일명
 
 
 def test_invalid_subject(client):
@@ -103,17 +118,12 @@ def test_list_filter_and_detail(client):
     only = client.get("/api/v1/documents", params={"subject": "Python"}).json()
     assert [d["id"] for d in only] == [a["id"]]
     assert client.get(f"/api/v1/documents/{a['id']}").json()["id"] == a["id"]
-    st = client.get(f"/api/v1/documents/{a['id']}/status").json()
-    assert st["status"] == "processing" and st["chunk_count"] == 0
 
 
 def test_user_isolation(client, other):
     signup(client)
-    doc = upload(client).json()
-    did = doc["id"]
-    # 목록에서 보이지 않음
+    did = upload(client).json()["id"]
     assert other.get("/api/v1/documents").json() == []
-    # 상세/상태/삭제 모두 404 (존재 여부도 숨김)
     for method, url in [
         ("get", f"/api/v1/documents/{did}"),
         ("get", f"/api/v1/documents/{did}/status"),
@@ -121,30 +131,40 @@ def test_user_isolation(client, other):
     ]:
         assert getattr(other, method)(url).status_code == 404
     assert other.get(f"/api/v1/documents/{uuid.uuid4()}").status_code == 404
-    # 원 소유자 데이터는 그대로
-    assert client.get(f"/api/v1/documents/{did}").status_code == 200
+    assert client.get(f"/api/v1/documents/{did}").status_code == 200  # 원 소유자는 그대로
+    with SessionLocal() as db:  # 청크도 소유자 것으로만 저장됨
+        owners = {c.user_id for c in db.scalars(select(DocumentChunk))}
+        assert len(owners) == 1
 
 
-def test_delete_cleans_file_and_chunks(client, tmp_uploads):
+def test_delete_removes_chunks(client):
     signup(client)
     doc = upload(client).json()
     with SessionLocal() as db:
-        d = db.scalar(select(Document))
-        db.add(
-            DocumentChunk(
-                user_id=d.user_id,
-                document_id=d.id,
-                chunk_index=0,
-                page=1,
-                content="x",
-                embedding=[0.0] * settings.embedding_dim,
-            )
-        )
-        db.commit()
-    assert len(list(tmp_uploads.rglob("*.pdf"))) == 1
-
+        assert db.scalar(select(DocumentChunk)) is not None
     assert client.delete(f"/api/v1/documents/{doc['id']}").status_code == 204
     assert client.get(f"/api/v1/documents/{doc['id']}").status_code == 404
-    assert not list(tmp_uploads.rglob("*.pdf"))
     with SessionLocal() as db:
         assert db.scalar(select(DocumentChunk)) is None
+
+
+def test_delete_removes_unprocessed_file(client, tmp_uploads, no_pipeline):
+    signup(client)
+    doc = upload(client).json()
+    assert doc["status"] == "processing"
+    assert len(list(tmp_uploads.rglob("*.pdf"))) == 1
+    assert client.delete(f"/api/v1/documents/{doc['id']}").status_code == 204
+    assert not list(tmp_uploads.rglob("*.pdf"))
+
+
+def test_restart_marks_stuck_documents_failed(client, tmp_uploads, no_pipeline):
+    signup(client)
+    did = upload(client).json()["id"]
+    from app.services.indexing import fail_interrupted_documents
+
+    assert fail_interrupted_documents() == 1
+    st = client.get(f"/api/v1/documents/{did}/status").json()
+    assert st["status"] == "failed" and "재시작" in st["error_message"]
+    assert not list(tmp_uploads.rglob("*.pdf"))
+    with SessionLocal() as db:
+        assert db.get(Document, uuid.UUID(did)).chunk_count == 0
