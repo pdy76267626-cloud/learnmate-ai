@@ -1,0 +1,9 @@
+.env
+*.pyc
+__pycache__/
+.venv/
+node_modules/
+.next/
+backend/storage/uploads/*
+!backend/storage/uploads/.gitkeep
+.pytest_cache/
