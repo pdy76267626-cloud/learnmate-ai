@@ -116,6 +116,7 @@ class ChatMessage(Base):
     role: Mapped[str] = mapped_column(String(10))  # user | assistant
     content: Mapped[str] = mapped_column(Text)
     sources: Mapped[list] = mapped_column(JSONB, default=list)  # 검색 메타데이터 기반 출처 스냅샷
+    status: Mapped[str | None] = mapped_column(String(20), nullable=True)  # assistant: answered|no_evidence|no_documents
     created_at: Mapped[datetime] = _created()
 
     session: Mapped[ChatSession] = relationship(back_populates="messages")

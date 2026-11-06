@@ -10,7 +10,8 @@ from app.services.extraction import ProcessingError
 
 log = logging.getLogger(__name__)
 
-_MAX_RETRIES = 4
+_MAX_RETRIES = 4  # 문서 처리(백그라운드)용
+_QUERY_MAX_RETRIES = 1  # 질문(사용자가 기다리는 요청)용: 프록시 타임아웃(30초) 안에 끝나야 함
 
 
 class Embedder(Protocol):
@@ -33,14 +34,16 @@ class GeminiEmbedder:
         self._client = client
         self._sleep = sleep
 
-    def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
+    def _embed(
+        self, texts: list[str], task_type: str, max_retries: int = _MAX_RETRIES
+    ) -> list[list[float]]:
         from google.genai import types
 
         config = types.EmbedContentConfig(
             task_type=task_type, output_dimensionality=settings.embedding_dim
         )
         delay = 2.0
-        for attempt in range(_MAX_RETRIES + 1):
+        for attempt in range(max_retries + 1):
             try:
                 res = self._client.models.embed_content(
                     model=settings.embedding_model, contents=texts, config=config
@@ -51,7 +54,7 @@ class GeminiEmbedder:
                 retryable = code == 429 or (isinstance(code, int) and code >= 500)
                 if not retryable:
                     raise
-                if attempt == _MAX_RETRIES:
+                if attempt == max_retries:
                     raise ProcessingError(
                         "AI 임베딩 호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요."
                     ) from e
@@ -68,7 +71,7 @@ class GeminiEmbedder:
         return out
 
     def embed_query(self, text: str) -> list[float]:
-        return self._embed([text], "RETRIEVAL_QUERY")[0]
+        return self._embed([text], "RETRIEVAL_QUERY", _QUERY_MAX_RETRIES)[0]
 
 
 def get_embedder() -> Embedder:

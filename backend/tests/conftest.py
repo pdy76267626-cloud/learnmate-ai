@@ -24,6 +24,7 @@ class FakeEmbedder:
 
     def __init__(self):
         self.calls = []
+        self.queries = []
 
     @staticmethod
     def _vec(text: str) -> list[float]:
@@ -39,6 +40,7 @@ class FakeEmbedder:
         return [self._vec(t) for t in texts]
 
     def embed_query(self, text):
+        self.queries.append(text)
         return self._vec(text)
 
 
@@ -76,3 +78,12 @@ def make_pdf(pages: list[str]) -> bytes:
         if text:
             page.insert_textbox(pymupdf.Rect(50, 50, 550, 780), text, fontname="korea", fontsize=11)
     return doc.tobytes()
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limit():
+    from app.core import ratelimit
+
+    ratelimit.reset()
+    yield
+    ratelimit.reset()

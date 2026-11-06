@@ -21,12 +21,38 @@ def get_db() -> Iterator[Session]:
         db.close()
 
 
+def _lock_timeout_sql() -> str:
+    return f"SET LOCAL lock_timeout = '{int(settings.db_lock_timeout_seconds)}s'"
+
+
 def init_db() -> None:
-    """pgvector 확장 활성화 후 테이블 생성. (MVP 단계: Alembic 대신 create_all)"""
-    from sqlalchemy import text
+    """pgvector 확장 활성화 후 테이블 생성. (MVP 단계: Alembic 대신 create_all)
+
+    다른 연결(멈춘 이전 서버 등)이 테이블을 붙잡고 있어도 시작이 무한정 멈추지 않도록
+    잠금 대기 시간을 제한하고, 이미 적용된 변경은 잠금 없이 건너뛴다.
+    """
+    from sqlalchemy import inspect, text
+    from sqlalchemy.exc import OperationalError
 
     import app.models  # noqa: F401  모델 등록
 
-    with engine.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    Base.metadata.create_all(engine)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(_lock_timeout_sql()))
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        Base.metadata.create_all(engine)
+
+        # 이미 만들어진 DB 를 위한 간단 마이그레이션 (Alembic 도입 전까지).
+        # 컬럼이 이미 있으면 ALTER 를 실행하지 않는다 (ALTER 는 IF NOT EXISTS 여도 테이블 전체 잠금을 먼저 요구함)
+        cols = {c["name"] for c in inspect(engine).get_columns("chat_messages")}
+        if "status" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text(_lock_timeout_sql()))
+                conn.execute(text("ALTER TABLE chat_messages ADD COLUMN status VARCHAR(20)"))
+    except OperationalError as e:
+        if "lock timeout" in str(e).lower():
+            raise RuntimeError(
+                "DB 잠금 대기 시간이 초과되었습니다. 이전에 켜 둔 백엔드(uvicorn) 창이 남아 있는지 확인하고 "
+                "모두 종료한 뒤 다시 시작하세요. (그래도 안 되면 DB 컨테이너를 재시작: docker compose restart db)"
+            ) from e
+        raise

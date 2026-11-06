@@ -75,3 +75,27 @@ def test_get_embedder_without_key(monkeypatch):
     monkeypatch.setattr(settings, "gemini_api_key", "")
     with pytest.raises(ProcessingError, match="AI 키"):
         embeddings.get_embedder()
+
+
+def test_query_embedding_retries_only_once():
+    from app.services import embeddings as E
+
+    class Err(Exception):
+        code = 429
+
+    class C:
+        calls = 0
+
+        class models:  # noqa: N801
+            @staticmethod
+            def embed_content(**kw):
+                C.calls += 1
+                raise Err()
+
+    sleeps = []
+    emb = E.GeminiEmbedder("k", client=C, sleep=sleeps.append)
+    import pytest
+
+    with pytest.raises(E.ProcessingError):
+        emb.embed_query("q")
+    assert C.calls == 2 and sleeps == [2.0]

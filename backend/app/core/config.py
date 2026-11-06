@@ -1,8 +1,28 @@
+import re
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("chat_model", mode="before")
+    @classmethod
+    def _clean_chat_model(cls, v):
+        if not isinstance(v, str):
+            return v
+        name = v.strip().strip("\"'").strip()
+        if name.startswith("models/"):
+            name = name[len("models/"):]
+        if not _MODEL_NAME_RE.match(name):
+            raise ValueError(
+                f"CHAT_MODEL 값이 올바르지 않습니다: {v!r}. "
+                "backend/.env 에 공백·따옴표·설명 없이 모델 이름만 적으세요. 예) CHAT_MODEL=gemini-flash-latest"
+            )
+        return name
 
     database_url: str = "postgresql+psycopg://learnmate:learnmate@localhost:5432/learnmate"
     jwt_secret: str = "dev-only-secret-change-me-0123456789abcdef"
@@ -20,6 +40,19 @@ class Settings(BaseSettings):
     embedding_dim: int = 768
     embedding_model: str = "gemini-embedding-001"
     embedding_batch_size: int = 50
+
+    # 시작 시 DB 변경이 다른 연결 때문에 무한정 멈추지 않도록 잠금 대기 제한(초)
+    db_lock_timeout_seconds: int = 10
+
+    # 질문/답변 (RAG)
+    # 모델명은 시간이 지나면 바뀌므로 설정으로 둔다: python -m app.scripts.list_models 로 내 키로 쓸 수 있는 모델 확인
+    chat_model: str = "gemini-2.5-flash"
+    search_top_k: int = 5
+    # 최고 유사도가 이 값 미만이면 LLM을 호출하지 않고 "근거 부족"으로 답한다.
+    # 실제 임베딩 모델의 점수 분포에 의존하므로 /ai/search 로 관련/무관 질문 점수를 보고 조정한다 (Day 7에서 평가 세트로 튜닝).
+    relevance_threshold: float = 0.5
+    chat_rate_per_minute: int = 10  # 사용자별, 무료 호출량 보호
+    max_question_chars: int = 1000
 
     # 문서 처리 한도 (무료 티어 호출량 보호)
     max_pages: int = 150

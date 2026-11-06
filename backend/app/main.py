@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import auth, documents
+from app.api import ai, auth, documents
 from app.database.session import init_db
 from app.services.indexing import fail_interrupted_documents
 
@@ -19,6 +19,7 @@ app = FastAPI(title="LearnMate AI", lifespan=lifespan)
 # 프론트(Next.js)가 /api/* 를 이 서버로 프록시하므로 같은 출처로 동작 -> CORS 불필요
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(documents.router, prefix="/api/v1")
+app.include_router(ai.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")
