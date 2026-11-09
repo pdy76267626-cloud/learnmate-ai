@@ -18,8 +18,28 @@ export type DocumentItem = {
   error_message: string | null;
   chunk_count: number;
   concepts: string[];
+  summary_status: SummaryStatus | null;
   created_at: string;
 };
+
+export type SummaryStatus = "processing" | "completed" | "failed";
+
+export type DocumentDetail = DocumentItem & {
+  summary: string | null;
+  summary_error: string | null;
+};
+
+export type Note = {
+  id: string;
+  document_id: string | null;
+  title: string;
+  content: string;
+  note_type: "summary" | "memo";
+  created_at: string;
+  updated_at: string;
+};
+
+export const MAX_NOTE_CHARS = 20000;
 
 // 서버(max_upload_mb)와 동일하게 유지
 export const MAX_UPLOAD_MB = 20;

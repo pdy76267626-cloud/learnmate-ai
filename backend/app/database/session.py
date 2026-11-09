@@ -21,6 +21,15 @@ def get_db() -> Iterator[Session]:
         db.close()
 
 
+# (테이블, 컬럼, 타입) — create_all 이후에 추가된 컬럼. 새 DB 에서는 이미 있으므로 건너뛴다.
+_ADDED_COLUMNS = [
+    ("chat_messages", "status", "VARCHAR(20)"),
+    ("documents", "summary", "TEXT"),
+    ("documents", "summary_status", "VARCHAR(20)"),
+    ("documents", "summary_error", "TEXT"),
+]
+
+
 def _lock_timeout_sql() -> str:
     return f"SET LOCAL lock_timeout = '{int(settings.db_lock_timeout_seconds)}s'"
 
@@ -44,11 +53,12 @@ def init_db() -> None:
 
         # 이미 만들어진 DB 를 위한 간단 마이그레이션 (Alembic 도입 전까지).
         # 컬럼이 이미 있으면 ALTER 를 실행하지 않는다 (ALTER 는 IF NOT EXISTS 여도 테이블 전체 잠금을 먼저 요구함)
-        cols = {c["name"] for c in inspect(engine).get_columns("chat_messages")}
-        if "status" not in cols:
-            with engine.begin() as conn:
-                conn.execute(text(_lock_timeout_sql()))
-                conn.execute(text("ALTER TABLE chat_messages ADD COLUMN status VARCHAR(20)"))
+        insp = inspect(engine)
+        for table, column, ddl in _ADDED_COLUMNS:
+            if column not in {c["name"] for c in insp.get_columns(table)}:
+                with engine.begin() as conn:
+                    conn.execute(text(_lock_timeout_sql()))
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
     except OperationalError as e:
         if "lock timeout" in str(e).lower():
             raise RuntimeError(

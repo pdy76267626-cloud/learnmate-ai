@@ -1,0 +1,22 @@
+[
+  {"q": "정답이 붙어 있는 데이터로 모델을 학습시키는 방식은 뭐라고 불러?", "gold": "정답(레이블)이 짝지어진 데이터", "answerable": true},
+  {"q": "ReLU 함수는 어떻게 계산돼?", "gold": "max(0, x)", "answerable": true},
+  {"q": "레이블 없이 비슷한 데이터끼리 묶는 알고리즘의 예시가 뭐야?", "gold": "K-평균은", "answerable": true},
+  {"q": "훈련 정확도는 높은데 검증 정확도가 낮을 땐 무슨 문제를 의심해야 해?", "gold": "과적합을 의심한다", "answerable": true},
+  {"q": "검증 성능이 더 이상 오르지 않을 때 훈련을 멈추는 기법은?", "gold": "조기 종료는", "answerable": true},
+  {"q": "데이터가 적을 때 평가 결과의 우연성을 줄이는 방법은?", "gold": "교차 검증은", "answerable": true},
+  {"q": "학습률이 너무 크면 어떤 일이 생겨?", "gold": "발산하고", "answerable": true},
+  {"q": "전체 데이터를 한 번 다 학습하는 단위를 뭐라고 해?", "gold": "에포크라고 한다", "answerable": true},
+  {"q": "재현율은 어떤 식으로 구해?", "gold": "TP/(TP+FN)", "answerable": true},
+  {"q": "코사인 유사도 값이 1에 가까우면 무슨 뜻이야?", "gold": "1에 가까울수록 의미가 비슷", "answerable": true},
+  {"q": "RAG를 쓰면 모델이 거짓말을 덜 하게 되는 이유가 뭐야?", "gold": "환각을 줄이고", "answerable": true},
+  {"q": "문서를 쪼갤 때 조각끼리 일부러 겹치게 하는 이유는?", "gold": "오버랩을 두면", "answerable": true},
+  {"q": "트랜스포머가 처음 소개된 논문의 제목이 뭐야?", "gold": "Attention Is All You Need", "answerable": true},
+  {"q": "컨텍스트 윈도우가 뭐야?", "gold": "컨텍스트 윈도우라고 한다", "answerable": true},
+  {"q": "자료 속에 숨겨진 악성 명령으로 모델을 조종하는 공격은 어떻게 막아?", "gold": "단순 데이터로 구분해", "answerable": true},
+  {"q": "서울에서 부산까지 KTX로 얼마나 걸려?", "gold": null, "answerable": false},
+  {"q": "김치찌개를 맛있게 끓이는 방법 알려줘", "gold": null, "answerable": false},
+  {"q": "GPT-4의 파라미터 수는 몇 개야?", "gold": null, "answerable": false},
+  {"q": "강화학습에서 Q-러닝의 업데이트 식은 뭐야?", "gold": null, "answerable": false},
+  {"q": "BERT와 GPT의 가장 큰 구조적 차이는 뭐야?", "gold": null, "answerable": false}
+]

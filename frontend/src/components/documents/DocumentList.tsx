@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { DocStatus, DocumentItem } from "@/types";
 
@@ -37,20 +38,39 @@ function Row({ doc, onDelete }: { doc: DocumentItem; onDelete: (id: string) => v
     <li className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="truncate font-medium" title={doc.title}>
-            {doc.title}
-          </span>
+          {doc.status === "completed" ? (
+            <Link
+              href={`/documents/${doc.id}`}
+              className="truncate font-medium hover:text-indigo-600 hover:underline"
+              title={doc.title}
+            >
+              {doc.title}
+            </Link>
+          ) : (
+            <span className="truncate font-medium" title={doc.title}>
+              {doc.title}
+            </span>
+          )}
           <StatusBadge status={doc.status} />
         </div>
         <p className="mt-1 text-xs text-zinc-500">
           {doc.subject} · {doc.file_type.toUpperCase()} · {fmtDate(doc.created_at)}
           {doc.status === "completed" && ` · ${doc.chunk_count}개 조각`}
+          {doc.summary_status === "completed" && " · 요약 있음"}
         </p>
         {doc.status === "failed" && doc.error_message && (
           <p className="mt-1 text-sm text-red-600 dark:text-red-400">{doc.error_message}</p>
         )}
       </div>
       <div className="flex shrink-0 gap-2 text-sm">
+        {doc.status === "completed" && !confirming && (
+          <Link
+            href={`/documents/${doc.id}`}
+            className="rounded-lg border border-zinc-300 px-3 py-1.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+          >
+            열기
+          </Link>
+        )}
         {confirming ? (
           <>
             <button

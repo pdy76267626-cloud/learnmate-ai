@@ -2,15 +2,17 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import ai, auth, documents
+from app.api import ai, auth, documents, notes
 from app.database.session import init_db
 from app.services.indexing import fail_interrupted_documents
+from app.services.summarizer import fail_interrupted_summaries
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
     fail_interrupted_documents()
+    fail_interrupted_summaries()
     yield
 
 
@@ -20,6 +22,7 @@ app = FastAPI(title="LearnMate AI", lifespan=lifespan)
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(documents.router, prefix="/api/v1")
 app.include_router(ai.router, prefix="/api/v1")
+app.include_router(notes.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

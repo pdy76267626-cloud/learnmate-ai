@@ -54,6 +54,10 @@ class Document(Base):
     chunk_count: Mapped[int] = mapped_column(Integer, default=0)
     # 요약 단계에서 추출한 핵심 개념 목록 -> 문제의 concept 값을 이 목록에서만 고르게 해 통계 오염 방지
     concepts: Mapped[list] = mapped_column(JSONB, default=list)
+    # AI 요약 (백그라운드 생성): summary_status = None(안 만듦) | processing | completed | failed
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    summary_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = _created()
 
     chunks: Mapped[list["DocumentChunk"]] = relationship(

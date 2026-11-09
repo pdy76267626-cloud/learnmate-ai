@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models import Document, User
-from app.schemas.documents import SUBJECTS, DocumentOut, DocumentStatusOut
+from app.core.ratelimit import check_ai_rate_limit
+from app.schemas.documents import SUBJECTS, DocumentDetailOut, DocumentOut, DocumentStatusOut
 from app.services import document_service as svc
 from app.services.indexing import process_document
+from app.services.summarizer import generate_summary
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -51,7 +53,7 @@ def list_documents(
     return db.scalars(q).all()
 
 
-@router.get("/{document_id}", response_model=DocumentOut)
+@router.get("/{document_id}", response_model=DocumentDetailOut)
 def get_document(
     document_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
@@ -63,6 +65,28 @@ def get_status(
     document_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     return svc.get_owned_document(db, user.id, document_id)
+
+
+@router.post(
+    "/{document_id}/summary", response_model=DocumentDetailOut, status_code=status.HTTP_202_ACCEPTED
+)
+def request_summary(
+    document_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """요약·핵심 개념 생성을 백그라운드로 시작한다. 진행 상태는 GET /documents/{id} 의 summary_status 로 확인."""
+    doc = svc.get_owned_document(db, user.id, document_id)
+    if doc.status != "completed":
+        raise HTTPException(status.HTTP_409_CONFLICT, "처리가 완료된 문서만 요약할 수 있습니다.")
+    if doc.summary_status == "processing":  # 이미 진행 중이면 중복 호출 없이 현재 상태를 돌려준다
+        return doc
+    check_ai_rate_limit(user.id)
+    doc.summary_status, doc.summary_error = "processing", None
+    db.commit()
+    background_tasks.add_task(generate_summary, doc.id)
+    return doc
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

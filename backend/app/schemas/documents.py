@@ -17,7 +17,15 @@ class DocumentOut(BaseModel):
     error_message: str | None
     chunk_count: int
     concepts: list[str]
+    summary_status: str | None = None
     created_at: datetime
+
+
+class DocumentDetailOut(DocumentOut):
+    """상세 화면용: 요약 본문까지 포함 (목록 응답은 가볍게 유지)."""
+
+    summary: str | None = None
+    summary_error: str | None = None
 
 
 class DocumentStatusOut(BaseModel):

@@ -60,6 +60,14 @@ class Settings(BaseSettings):
     chunk_size: int = 900  # 글자 수
     chunk_overlap: int = 150
 
+    # 요약 (map-reduce): 긴 자료는 부분 요약 후 합친다. 호출 수는 summary_max_map_calls + 1 이하
+    summary_batch_chars: int = 12000
+    summary_max_map_calls: int = 6
+
+    # 노트
+    max_notes_per_user: int = 200
+    max_note_chars: int = 20000
+
 
 settings = Settings()
 
