@@ -53,7 +53,9 @@ def main() -> None:
     ap.add_argument("--corpus", default=str(DATA / "corpus.txt"))
     ap.add_argument("--questions", default=str(DATA / "questions.json"))
     ap.add_argument("--sizes", default="200,300,500,900")
+    ap.add_argument("--threshold", type=float, default=None, help="추천값 대신 이 임계값으로 판정/점검 (예: 0.55)")
     ap.add_argument("--llm", action="store_true", help="추천 설정으로 실제 답변/거절까지 점검")
+    ap.add_argument("--llm-match", default=None, help="이 글자가 들어간 질문만 점검 (쉼표로 여러 개, 예: GPT-4,Q-러닝)")
     ap.add_argument("--llm-sleep", type=float, default=5.0, help="답변 호출 사이 대기(초)")
     args = ap.parse_args()
 
@@ -97,6 +99,9 @@ def main() -> None:
 
     best = R.pick_best(results, settings.chunk_size)
     adv = R.recommend_threshold(best.top1_scores(True), best.top1_scores(False))
+    if args.threshold is not None:
+        adv.threshold = args.threshold
+        out(f"(--threshold 지정: 추천값 대신 {args.threshold} 로 판정합니다)")
     out(f"== 추천 설정 (크기 {best.size}) ==")
     out(f"답 있는 질문의 1위 점수: 최소 {adv.min_answerable:.3f} / 답 없는 질문의 1위 점수: 최대 {adv.max_unanswerable:.3f}")
     if adv.separable:
@@ -129,21 +134,26 @@ def main() -> None:
             out(f"- {r.item.q}  (정답 문구: {r.item.gold})")
 
     if args.llm:
-        run_llm(best, adv.threshold, args.llm_sleep)
+        run_llm(best, adv.threshold, args.llm_sleep, args.llm_match)
 
     Path("eval_report.txt").write_text("\n".join(LINES) + "\n", encoding="utf-8")
     print("\n(전체 결과를 eval_report.txt 에도 저장했습니다.)")
 
 
-def run_llm(best: R.ConfigResult, threshold: float, sleep_s: float) -> None:
+def run_llm(best: R.ConfigResult, threshold: float, sleep_s: float, match: str | None = None) -> None:
     """검색 상위 top-k 조각을 그대로 모델에 주고, 답변 가능/불가 판정이 기대와 맞는지 본다.
     (임계값 미달 질문은 앱과 똑같이 모델을 부르지 않고 거절 처리한다.)"""
     out()
     out("== 실제 답변 점검 (--llm) ==")
     llm = GeminiLLM(settings.gemini_api_key)
     ok = 0
+    keys = [k.strip() for k in match.split(",") if k.strip()] if match else []
+    total = 0
     for r in best.results:
         it = r.item
+        if keys and not any(k in it.q for k in keys):
+            continue
+        total += 1
         relevant = [(t, s) for t, s in r.top[: settings.search_top_k] if s >= threshold]
         if not relevant:
             got, answer, srcs = False, "(임계값 미달 → 모델 호출 없이 거절)", []
@@ -157,12 +167,14 @@ def run_llm(best: R.ConfigResult, threshold: float, sleep_s: float) -> None:
             valid = [n for n in res.used_sources if 1 <= n <= len(hits)]
             got = res.answerable and bool(valid) and bool(res.answer.strip())
             answer, srcs = res.answer.strip().replace("\n", " "), valid
+            if not got:
+                answer = "(모델이 '자료에 근거 없음'으로 판단 → 거절) " + answer
             time.sleep(sleep_s)
         good = got == it.answerable
         ok += good
         out(f"[{'OK' if good else '불일치 ✗'}] 기대={'답함' if it.answerable else '거절'} 실제={'답함' if got else '거절'} · {it.q}")
         out(f"      {answer[:110]}{' (출처 ' + str(srcs) + ')' if srcs else ''}")
-    out(f"\n판정 일치: {ok}/{len(best.results)}  (답 내용이 맞는지는 위 답변을 직접 읽고 확인하세요)")
+    out(f"\n판정 일치: {ok}/{total}  (오류로 건너뛴 질문은 포함되지 않음 · 답 내용이 맞는지는 위 답변을 직접 읽고 확인하세요)")
 
 
 if __name__ == "__main__":

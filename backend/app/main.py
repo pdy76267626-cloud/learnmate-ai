@@ -2,9 +2,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import ai, auth, documents, notes
+from app.api import ai, auth, documents, notes, quizzes
 from app.database.session import init_db
 from app.services.indexing import fail_interrupted_documents
+from app.services.quiz_service import fail_interrupted_quizzes
 from app.services.summarizer import fail_interrupted_summaries
 
 
@@ -13,6 +14,7 @@ async def lifespan(_: FastAPI):
     init_db()
     fail_interrupted_documents()
     fail_interrupted_summaries()
+    fail_interrupted_quizzes()
     yield
 
 
@@ -23,6 +25,7 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(documents.router, prefix="/api/v1")
 app.include_router(ai.router, prefix="/api/v1")
 app.include_router(notes.router, prefix="/api/v1")
+app.include_router(quizzes.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

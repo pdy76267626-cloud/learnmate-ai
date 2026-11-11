@@ -139,6 +139,9 @@ class Quiz(Base):
     title: Mapped[str] = mapped_column(String(255))
     difficulty: Mapped[str] = mapped_column(String(20), default="medium")
     question_count: Mapped[int] = mapped_column(Integer, default=0)
+    # 백그라운드 생성 상태: generating | completed | failed
+    status: Mapped[str] = mapped_column(String(20), default="generating")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = _created()
 
     questions: Mapped[list["Question"]] = relationship(
@@ -153,6 +156,7 @@ class Question(Base):
     quiz_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("quizzes.id", ondelete="CASCADE"), index=True
     )
+    position: Mapped[int] = mapped_column(Integer, default=0)  # 퀴즈 안에서의 순서
     question_text: Mapped[str] = mapped_column(Text)
     options: Mapped[list] = mapped_column(JSONB)  # 4지선다
     correct_answer: Mapped[int] = mapped_column(Integer)  # 0~3, 클라이언트에 노출 금지

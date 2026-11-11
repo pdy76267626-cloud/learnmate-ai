@@ -27,6 +27,9 @@ _ADDED_COLUMNS = [
     ("documents", "summary", "TEXT"),
     ("documents", "summary_status", "VARCHAR(20)"),
     ("documents", "summary_error", "TEXT"),
+    ("quizzes", "status", "VARCHAR(20) NOT NULL DEFAULT 'completed'"),
+    ("quizzes", "error", "TEXT"),
+    ("questions", "position", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 

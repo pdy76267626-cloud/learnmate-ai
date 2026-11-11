@@ -5,8 +5,10 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/common/AppShell";
 import { NotesPanel } from "@/components/documents/NotesPanel";
+import { QuizPanel } from "@/components/documents/QuizPanel";
 import { useDocumentDetail } from "@/hooks/useDocumentDetail";
 import { useNotes } from "@/hooks/useNotes";
+import { useQuizzes } from "@/hooks/useQuizzes";
 import { ApiError } from "@/lib/api";
 import type { DocumentDetail } from "@/types";
 
@@ -129,6 +131,7 @@ export function DocumentDetailView() {
   const id = params.id;
   const { doc, notFound, error, requestSummary } = useDocumentDetail(id);
   const notes = useNotes(id);
+  const quizzes = useQuizzes(id);
 
   return (
     <AppShell>
@@ -166,6 +169,7 @@ export function DocumentDetailView() {
                 }}
               />
             )}
+            {doc && <QuizPanel doc={doc} data={quizzes} />}
             <NotesPanel data={notes} />
           </div>
         </>

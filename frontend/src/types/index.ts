@@ -29,6 +29,53 @@ export type DocumentDetail = DocumentItem & {
   summary_error: string | null;
 };
 
+export type Difficulty = "easy" | "medium" | "hard";
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "쉬움", medium: "보통", hard: "어려움" };
+
+export type QuizItem = {
+  id: string;
+  document_id: string | null;
+  title: string;
+  difficulty: Difficulty;
+  question_count: number;
+  status: "generating" | "completed" | "failed";
+  error: string | null;
+  created_at: string;
+};
+
+export type QuizQuestion = {
+  id: string;
+  position: number;
+  question_text: string;
+  options: string[];
+  concept: string;
+};
+
+export type QuizDetail = QuizItem & { questions: QuizQuestion[] };
+
+export type AttemptSummary = {
+  id: string;
+  quiz_id: string;
+  score: number;
+  total: number;
+  submitted_at: string;
+};
+
+export type ResultItem = {
+  question_id: string;
+  position: number;
+  question_text: string;
+  options: string[];
+  concept: string;
+  selected: number;
+  correct_answer: number;
+  is_correct: boolean;
+  explanation: string | null;
+  source: { document_title: string | null; page: number | null } | null;
+};
+
+export type AttemptResult = AttemptSummary & { items: ResultItem[] };
+
 export type Note = {
   id: string;
   document_id: string | null;

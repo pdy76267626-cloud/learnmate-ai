@@ -64,6 +64,11 @@ class Settings(BaseSettings):
     summary_batch_chars: int = 12000
     summary_max_map_calls: int = 6
 
+    # 문제 생성
+    quiz_source_chars: int = 12000  # 문제 출제에 쓰는 자료 발췌 총 글자 수 상한
+    max_quizzes_per_user: int = 50
+    max_attempts_per_quiz: int = 100  # 퀴즈 하나를 다시 푼 기록 보관 상한
+
     # 노트
     max_notes_per_user: int = 200
     max_note_chars: int = 20000
