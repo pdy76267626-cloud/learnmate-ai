@@ -103,7 +103,9 @@ def list_attempts(quiz_id: uuid.UUID, user: User = Depends(get_current_user), db
     quiz = _owned_quiz(db, user.id, quiz_id)
     return db.scalars(
         select(QuizAttemptSet)
-        .where(QuizAttemptSet.quiz_id == quiz.id, QuizAttemptSet.user_id == user.id)
+        .where(
+            QuizAttemptSet.quiz_id == quiz.id, QuizAttemptSet.user_id == user.id, QuizAttemptSet.kind == "full"
+        )
         .order_by(QuizAttemptSet.submitted_at.desc(), QuizAttemptSet.id)
     ).all()
 

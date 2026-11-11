@@ -184,6 +184,8 @@ class QuizAttemptSet(Base):
     )
     score: Mapped[int] = mapped_column(Integer, default=0)
     total: Mapped[int] = mapped_column(Integer, default=0)
+    # full = 퀴즈 전체 풀이, retry = 오답 노트에서 틀린 문제만 다시 푼 기록 (퀴즈 풀이 기록 목록에는 full 만 보인다)
+    kind: Mapped[str] = mapped_column(String(10), default="full", server_default="full")
     submitted_at: Mapped[datetime] = _created()
 
 

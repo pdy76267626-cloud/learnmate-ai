@@ -25,7 +25,7 @@ def submit_attempt(db: Session, user_id: uuid.UUID, quiz: Quiz, answers: list[An
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "모든 문제에 답한 뒤 제출할 수 있습니다.")
     done = db.scalar(
         select(func.count()).select_from(QuizAttemptSet).where(
-            QuizAttemptSet.quiz_id == quiz.id, QuizAttemptSet.user_id == user_id
+            QuizAttemptSet.quiz_id == quiz.id, QuizAttemptSet.user_id == user_id, QuizAttemptSet.kind == "full"
         )
     )
     if (done or 0) >= settings.max_attempts_per_quiz:

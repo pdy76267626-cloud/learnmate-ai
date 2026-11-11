@@ -8,7 +8,7 @@ import uuid
 from sqlalchemy import select
 
 from app.core.config import settings
-from app.database.session import SessionLocal
+from app.database.session import SessionLocal, limit_lock_wait
 from app.models import Document, DocumentChunk
 from app.services import llm as llm_mod
 from app.services.llm import LLM, LLMError, build_summary_content
@@ -115,6 +115,7 @@ def generate_summary(document_id: uuid.UUID) -> None:
 def fail_interrupted_summaries() -> int:
     """서버 재시작 등으로 사라진 'processing' 요약을 실패 처리."""
     with SessionLocal() as db:
+        limit_lock_wait(db)
         stuck = db.scalars(select(Document).where(Document.summary_status == "processing")).all()
         for d in stuck:
             d.summary_status = "failed"

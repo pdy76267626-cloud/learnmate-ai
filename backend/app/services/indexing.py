@@ -4,7 +4,7 @@ import logging
 import uuid
 
 from app.core.config import settings
-from app.database.session import SessionLocal
+from app.database.session import SessionLocal, limit_lock_wait
 from app.models import Document, DocumentChunk
 from app.services import embeddings
 from app.services.chunking import chunk_pages
@@ -69,6 +69,7 @@ def _mark_failed(db, document_id: uuid.UUID, message: str) -> None:
 def fail_interrupted_documents() -> int:
     """서버 재시작 등으로 백그라운드 작업이 사라진 'processing' 문서를 실패 처리."""
     with SessionLocal() as db:
+        limit_lock_wait(db)
         stuck = db.query(Document).filter(Document.status == "processing").all()
         for d in stuck:
             d.status = "failed"

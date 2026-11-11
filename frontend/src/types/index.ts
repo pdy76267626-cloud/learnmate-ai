@@ -125,3 +125,32 @@ export type ChatReply = {
 };
 
 export const MAX_QUESTION_CHARS = 1000;
+
+export type WrongNote = {
+  question_id: string;
+  quiz_id: string;
+  quiz_title: string;
+  document_id: string | null;
+  question_text: string;
+  options: string[];
+  concept: string;
+  correct_answer: number;
+  explanation: string | null;
+  source: { document_title: string | null; page: number | null } | null;
+  last_selected: number;
+  wrong_count: number;
+  attempt_count: number;
+  last_attempted_at: string;
+  resolved: boolean;
+};
+
+export type WrongState = "open" | "resolved";
+
+export type WrongNoteList = {
+  counts: { open: number; resolved: number };
+  concepts: string[];
+  total: number;
+  items: WrongNote[];
+};
+
+export type RetryResult = { score: number; total: number; items: ResultItem[] };

@@ -5,7 +5,8 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
 
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+# connect_timeout: DB 에 접속조차 못 하는 상황(꺼짐/막힘)에서 서버 시작이 소리 없이 멈추지 않고 몇 초 안에 오류를 내게 한다
+engine = create_engine(settings.database_url, pool_pre_ping=True, connect_args={"connect_timeout": 10})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
@@ -30,7 +31,14 @@ _ADDED_COLUMNS = [
     ("quizzes", "status", "VARCHAR(20) NOT NULL DEFAULT 'completed'"),
     ("quizzes", "error", "TEXT"),
     ("questions", "position", "INTEGER NOT NULL DEFAULT 0"),
+    ("quiz_attempt_sets", "kind", "VARCHAR(10) NOT NULL DEFAULT 'full'"),
 ]
+
+
+LOCK_TIMEOUT_MESSAGE = (
+    "DB 잠금 대기 시간이 초과되었습니다. 이전에 켜 둔 백엔드(uvicorn) 창이 남아 있는지 확인하고 "
+    "모두 종료한 뒤 다시 시작하세요. (그래도 안 되면 DB 컨테이너를 재시작: docker compose restart db)"
+)
 
 
 def _lock_timeout_sql() -> str:
@@ -64,8 +72,17 @@ def init_db() -> None:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
     except OperationalError as e:
         if "lock timeout" in str(e).lower():
-            raise RuntimeError(
-                "DB 잠금 대기 시간이 초과되었습니다. 이전에 켜 둔 백엔드(uvicorn) 창이 남아 있는지 확인하고 "
-                "모두 종료한 뒤 다시 시작하세요. (그래도 안 되면 DB 컨테이너를 재시작: docker compose restart db)"
-            ) from e
+            raise RuntimeError(LOCK_TIMEOUT_MESSAGE) from e
         raise
+
+
+def limit_lock_wait(db) -> None:
+    """현재 트랜잭션의 잠금 대기 시간을 제한한다 (시작 시 정리 작업이 다른 연결에 막혀 무한히 기다리지 않게)."""
+    from sqlalchemy import text
+
+    db.execute(text(_lock_timeout_sql()))
+
+
+def raise_if_lock_timeout(e: Exception) -> None:
+    if "lock timeout" in str(e).lower():
+        raise RuntimeError(LOCK_TIMEOUT_MESSAGE) from e

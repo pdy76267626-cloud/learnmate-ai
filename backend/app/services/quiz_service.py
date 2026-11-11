@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from app.core.config import settings
-from app.database.session import SessionLocal
+from app.database.session import SessionLocal, limit_lock_wait
 from app.models import Document, DocumentChunk, Question, Quiz
 from app.services import llm as llm_mod
 from app.services.llm import LLMError, LLMQuestion, build_quiz_content
@@ -194,6 +194,7 @@ def generate_quiz(quiz_id: uuid.UUID, count: int, difficulty: str) -> None:
 
 def fail_interrupted_quizzes() -> int:
     with SessionLocal() as db:
+        limit_lock_wait(db)
         stuck = db.scalars(select(Quiz).where(Quiz.status == "generating")).all()
         for q in stuck:
             q.status, q.error = "failed", "서버가 재시작되어 문제 생성이 중단되었습니다. 다시 시도해 주세요."

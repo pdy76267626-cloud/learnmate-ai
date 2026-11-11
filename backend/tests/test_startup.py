@@ -48,3 +48,36 @@ def test_migration_adds_missing_column_when_not_blocked():
         conn.execute(text("ALTER TABLE chat_messages DROP COLUMN status"))
     init_db()
     assert "status" in {c["name"] for c in inspect(engine).get_columns("chat_messages")}
+
+
+def _hold_row_lock(sql: str):
+    conn = engine.connect()
+    conn.execute(text(sql))  # SELECT ... FOR UPDATE 로 행 잠금을 쥐고 놓지 않는 이전 서버 흉내
+    return conn
+
+
+def test_startup_cleanup_fails_fast_when_a_stuck_document_row_is_locked(monkeypatch):
+    from app.database.session import SessionLocal
+    from app.main import run_startup_cleanup
+    from app.models import Document, User
+
+    monkeypatch.setattr(settings, "db_lock_timeout_seconds", 1)
+    with SessionLocal() as db:
+        u = User(email="lock@test.dev", password_hash="x", nickname="n")
+        db.add(u)
+        db.flush()
+        db.add(Document(user_id=u.id, title="t", file_path="nonexistent", file_type="txt",
+                        subject="s", status="processing"))
+        db.commit()
+    holder = _hold_row_lock("SELECT 1 FROM documents WHERE status='processing' FOR UPDATE")
+    try:
+        t = time.monotonic()
+        with pytest.raises(RuntimeError, match="잠금"):
+            run_startup_cleanup()
+        assert time.monotonic() - t < 5
+    finally:
+        holder.rollback()
+        holder.close()
+    run_startup_cleanup()  # 잠금이 풀리면 정상 처리
+    with SessionLocal() as db:
+        assert db.query(Document).filter(Document.status == "failed").count() == 1
