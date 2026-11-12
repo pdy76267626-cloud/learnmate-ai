@@ -115,6 +115,10 @@
   4. RAG의 Q-러닝 질문 거절 여부(무료 한도로 미확인)
 - 알려진 한계는 README "알려진 한계" 참고. 배포(`docs/deploy.md`)는 실제 계정으로 검증하지 않았다.
 
+## 완성도 작업 기록
+- 의존성 고정: `requirements.txt` 를 새 설치에서 292개 테스트를 통과한 정확한 버전으로 고정(느슨한 `>=` 때문에 새 설치에서만 테스트가 깨진 적 있음). Python 3.12.3 / 3.13 모두 통과 확인.
+- CI: GitHub Actions 워크플로 추가. 로컬에서 같은 순서(설치→pytest, `npm ci`→lint→build→tsc)로 재현해 통과를 확인했지만, **Actions 러너 자체의 첫 실행은 푸시 후에 확인**해야 한다.
+
 ## 핵심 규칙 (구현 시 반드시 지킬 것)
 - 모든 쿼리는 `user_id` 조건 필수. 벡터 검색도 `WHERE user_id = :uid AND document_id = ANY(:ids)`.
 - 정답(`correct_answer`)은 응답 스키마에서 제외. 채점은 서버에서만.

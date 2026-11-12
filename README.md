@@ -1,5 +1,7 @@
 # LearnMate AI
 
+[![CI](https://github.com/pdy76267626-cloud/learnmate-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/pdy76267626-cloud/learnmate-ai/actions/workflows/ci.yml)
+
 내 PDF·TXT 자료를 올리면 **자료에 근거해서만** 답하고, 요약·연습 문제·오답 노트·학습 분석까지 이어 주는 AI 학습 코치입니다.
 (1인 2주 개발 데모 프로젝트 · 무료 서비스만 사용: Gemini 무료 티어, PostgreSQL+pgvector)
 
@@ -78,6 +80,8 @@ npm run dev                            # http://localhost:3000
 무료 티어는 호출 한도가 낮습니다. 한도(429)에 걸리면 화면에 안내가 나오고, 잠시 뒤 다시 시도하면 됩니다.
 
 ## 테스트
+
+푸시할 때마다 GitHub Actions(`.github/workflows/ci.yml`)가 백엔드 pytest(pgvector DB 포함)와 프론트 lint·빌드·타입 검사를 자동 실행합니다. 의존성은 `backend/requirements.txt` 에 검증된 버전으로 고정되어 있습니다(Python 3.12 / 3.13 에서 확인).
 
 ```bash
 cd backend && python -m pytest        # 292개, Gemini 호출 없이 가짜 임베더·가짜 LLM 으로 실행 (테스트용 DB 필요)
