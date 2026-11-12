@@ -1,9 +1,29 @@
+# 비밀값 (절대 커밋 금지) — 예시 파일만 허용
 .env
+.env.*
+!.env.example
+
+# Python
 *.pyc
 __pycache__/
 .venv/
+.pytest_cache/
+
+# Node / Next.js
 node_modules/
 .next/
+*.tsbuildinfo
+
+# 업로드 원본 (인덱싱 후 삭제되지만 개발 중 남을 수 있음)
 backend/storage/uploads/*
 !backend/storage/uploads/.gitkeep
-.pytest_cache/
+
+# 평가 스크립트가 만드는 결과 파일 (내 자료 내용이 섞일 수 있음)
+eval_report.txt
+quiz_eval_report.txt
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

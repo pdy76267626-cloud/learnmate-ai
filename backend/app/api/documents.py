@@ -1,13 +1,14 @@
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models import Document, User
-from app.core.ratelimit import check_ai_rate_limit
+from app.core.config import settings
+from app.core.ratelimit import check_ai_rate_limit, check_upload_rate_limit
 from app.schemas.documents import SUBJECTS, DocumentDetailOut, DocumentOut, DocumentStatusOut
 from app.services import document_service as svc
 from app.services.indexing import process_document
@@ -26,6 +27,13 @@ async def upload(
 ):
     if subject not in SUBJECTS:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "허용되지 않는 과목입니다.")
+    owned = db.scalar(select(func.count()).select_from(Document).where(Document.user_id == user.id))
+    if (owned or 0) >= settings.max_documents_per_user:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"자료는 최대 {settings.max_documents_per_user}개까지 올릴 수 있습니다. 안 쓰는 자료를 삭제해 주세요.",
+        )
+    check_upload_rate_limit(user.id)
     path, ext = await svc.save_upload(file, user.id)
     doc = Document(
         user_id=user.id,

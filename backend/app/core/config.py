@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     max_question_chars: int = 1000
 
     # 문서 처리 한도 (무료 티어 호출량 보호)
+    max_documents_per_user: int = 50
+    upload_rate_per_minute: int = 5  # 업로드마다 임베딩 호출이 생기므로 질문과 별도로 제한
     max_pages: int = 150
     max_chunks_per_doc: int = 400
     chunk_size: int = 900  # 글자 수
@@ -68,6 +70,12 @@ class Settings(BaseSettings):
     quiz_source_chars: int = 12000  # 문제 출제에 쓰는 자료 발췌 총 글자 수 상한
     max_quizzes_per_user: int = 50
     max_attempts_per_quiz: int = 100  # 퀴즈 하나를 다시 푼 기록 보관 상한
+
+    # 학습 분석: 한두 문제만 보고 '약하다'고 단정하지 않도록 최소 풀이 수를 둔다
+    weak_min_attempts: int = 2  # 개념별로 이만큼 풀어야 취약 여부를 판정
+    weak_accuracy: float = 0.7  # 이 값 미만이면 취약 개념
+    advice_min_answers: int = 5  # AI 조언을 받으려면 최소로 풀어야 하는 문제 수
+    trend_points: int = 10
 
     # 노트
     max_notes_per_user: int = 200

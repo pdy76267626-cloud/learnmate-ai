@@ -226,3 +226,17 @@ class StudyNote(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class StudyAdvice(Base):
+    """사용자별 마지막 AI 학습 조언 1건. 풀이 수가 그대로면 다시 만들지 않아 무료 호출량을 아낀다."""
+
+    __tablename__ = "study_advice"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    content: Mapped[dict] = mapped_column(JSONB)  # {summary, weak_points[{concept, advice}], next_steps[]}
+    answers_at_generation: Mapped[int] = mapped_column(Integer)  # 만들 때까지 푼 문제 수
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

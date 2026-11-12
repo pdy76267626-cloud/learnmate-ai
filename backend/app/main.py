@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import ai, auth, documents, notes, quizzes, wrong_notes
+from app.api import ai, analytics, auth, documents, notes, quizzes, wrong_notes
 from sqlalchemy.exc import OperationalError
 
 from app.database.session import init_db, raise_if_lock_timeout
@@ -38,6 +38,7 @@ app.include_router(ai.router, prefix="/api/v1")
 app.include_router(notes.router, prefix="/api/v1")
 app.include_router(quizzes.router, prefix="/api/v1")
 app.include_router(wrong_notes.router, prefix="/api/v1")
+app.include_router(analytics.router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")

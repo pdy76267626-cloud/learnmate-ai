@@ -61,6 +61,7 @@ def test_logout_clears_session(client):
 
 def test_tampered_or_expired_token_rejected(client, monkeypatch):
     signup(client)
+    client.cookies.clear()  # 가입 때 받은 진짜 쿠키가 남아 있으면 라이브러리 버전에 따라 그쪽이 먼저 전송된다
     client.cookies.set("access_token", "garbage.token.value")
     assert client.get("/api/v1/auth/me").status_code == 401
 
@@ -70,5 +71,6 @@ def test_tampered_or_expired_token_rejected(client, monkeypatch):
     import uuid
 
     expired = security.create_access_token(uuid.uuid4())
+    client.cookies.clear()
     client.cookies.set("access_token", expired)
     assert client.get("/api/v1/auth/me").status_code == 401

@@ -9,6 +9,7 @@ const NAV = [
   { href: "/documents", label: "내 자료" },
   { href: "/study", label: "AI 질문" },
   { href: "/wrong-notes", label: "오답 노트" },
+  { href: "/analytics", label: "학습 분석" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

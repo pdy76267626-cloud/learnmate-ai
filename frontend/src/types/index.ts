@@ -154,3 +154,36 @@ export type WrongNoteList = {
 };
 
 export type RetryResult = { score: number; total: number; items: ResultItem[] };
+
+export type ConceptStat = {
+  concept: string;
+  attempts: number;
+  correct: number;
+  accuracy: number;
+  last_attempted_at: string;
+  weak: boolean;
+  enough_data: boolean;
+};
+
+export type Stats = {
+  overview: {
+    total_answers: number;
+    correct_answers: number;
+    accuracy: number | null;
+    quiz_attempts: number;
+    documents: number;
+    quizzes: number;
+    open_wrong: number;
+  };
+  concepts: ConceptStat[];
+  documents: { document_id: string | null; title: string; attempts: number; correct: number; accuracy: number }[];
+  trend: { attempt_set_id: string; score: number; total: number; accuracy: number; submitted_at: string }[];
+  thresholds: { weak_accuracy: number; weak_min_attempts: number; advice_min_answers: number };
+};
+
+export type Advice = {
+  advice: { summary: string; weak_points: { concept: string; advice: string }[]; next_steps: string[] };
+  generated_at: string;
+  answers_at_generation: number;
+  stale: boolean;
+};

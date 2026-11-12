@@ -8,20 +8,27 @@ from fastapi import HTTPException, status
 
 from app.core.config import settings
 
-_calls: dict[uuid.UUID, deque[float]] = defaultdict(deque)
+_calls: dict[tuple[str, uuid.UUID], deque[float]] = defaultdict(deque)
+
+
+def _check(bucket: str, user_id: uuid.UUID, limit: int, message: str, now: float | None) -> None:
+    now = time.monotonic() if now is None else now
+    q = _calls[(bucket, user_id)]
+    while q and now - q[0] >= 60:
+        q.popleft()
+    if len(q) >= limit:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, message)
+    q.append(now)
 
 
 def check_ai_rate_limit(user_id: uuid.UUID, now: float | None = None) -> None:
-    now = time.monotonic() if now is None else now
-    q = _calls[user_id]
-    while q and now - q[0] >= 60:
-        q.popleft()
-    if len(q) >= settings.chat_rate_per_minute:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "질문이 너무 빠르게 이어지고 있습니다. 잠시 후 다시 시도해 주세요.",
-        )
-    q.append(now)
+    """질문·검색·요약·문제 생성·학습 조언이 함께 쓰는 사용자별 분당 호출 제한."""
+    _check("ai", user_id, settings.chat_rate_per_minute, "질문이 너무 빠르게 이어지고 있습니다. 잠시 후 다시 시도해 주세요.", now)
+
+
+def check_upload_rate_limit(user_id: uuid.UUID, now: float | None = None) -> None:
+    """업로드는 임베딩 호출을 만들기 때문에 별도(더 낮은) 한도를 둔다. 질문 한도와 서로 영향을 주지 않는다."""
+    _check("upload", user_id, settings.upload_rate_per_minute, "업로드가 너무 빠르게 이어지고 있습니다. 잠시 후 다시 시도해 주세요.", now)
 
 
 def reset() -> None:
