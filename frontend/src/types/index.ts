@@ -16,6 +16,7 @@ export type DocumentItem = {
   subject: string;
   status: DocStatus;
   error_message: string | null;
+  can_retry: boolean; // 실패했지만 원본이 남아 있어 '다시 시도' 가능
   chunk_count: number;
   concepts: string[];
   summary_status: SummaryStatus | null;

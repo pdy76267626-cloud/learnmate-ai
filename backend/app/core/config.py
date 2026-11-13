@@ -6,8 +6,24 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _MODEL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
+def normalize_database_url(v):
+    """Supabase/Render 등은 postgres:// 또는 postgresql:// 로 주므로 psycopg3 드라이버 형식으로 맞춘다."""
+    if not isinstance(v, str):
+        return v
+    url = v.strip().strip("\"'").strip()
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, v):
+        return normalize_database_url(v)
 
     @field_validator("chat_model", mode="before")
     @classmethod

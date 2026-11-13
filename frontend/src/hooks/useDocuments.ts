@@ -77,5 +77,23 @@ export function useDocuments() {
     [handleError],
   );
 
-  return { docs, error, upload, remove, refresh: load };
+  // 실패한 자료를 삭제·재업로드 없이 같은 원본으로 다시 처리한다
+  const retry = useCallback(
+    async (id: string) => {
+      try {
+        const updated = await api<DocumentItem>(`/documents/${id}/retry`, { method: "POST" });
+        setDocs((prev) => prev?.map((d) => (d.id === id ? updated : d)) ?? prev);
+        setError(null);
+      } catch (err) {
+        handleError(err);
+        // 서버 쪽 상태(이미 처리 중, 다시 처리 불가 등)에 맞게 목록만 갱신한다 (오류 문구는 유지)
+        api<DocumentItem[]>("/documents")
+          .then((list) => alive.current && setDocs(list))
+          .catch(() => {});
+      }
+    },
+    [handleError],
+  );
+
+  return { docs, error, upload, remove, retry, refresh: load };
 }

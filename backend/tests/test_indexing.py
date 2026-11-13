@@ -42,12 +42,14 @@ def chunks_of(did):
         )
 
 
-def assert_failed_cleanly(c, did, tmp_uploads, contains):
+def assert_failed_cleanly(c, did, tmp_uploads, contains, *, retryable=False):
+    """실패 상태 + 조각 없음. 다시 해도 소용없는 실패는 원본을 지우고, 재시도할 수 있는 실패는 원본을 남긴다."""
     st = status_of(c, did)
     assert st["status"] == "failed" and st["chunk_count"] == 0
     assert contains in st["error_message"]
     assert chunks_of(did) == []
-    assert not list(tmp_uploads.rglob("*.*"))  # 실패해도 원본은 남기지 않음
+    assert bool(list(tmp_uploads.rglob("*.*"))) == retryable
+    assert c.get(f"/api/v1/documents/{did}").json()["can_retry"] is retryable
 
 
 def test_multipage_pdf_keeps_page_numbers_and_owner(client):
@@ -120,7 +122,7 @@ def test_missing_api_key_fails_with_clear_message(client, tmp_uploads, monkeypat
     monkeypatch.setattr("app.services.embeddings.get_embedder", REAL_GET_EMBEDDER)
     monkeypatch.setattr(settings, "gemini_api_key", "")
     did = upload(client, "a.txt", "충분히 긴 내용의 텍스트 파일입니다 하나둘셋".encode(), "text/plain")
-    assert_failed_cleanly(client, did, tmp_uploads, "AI 키")
+    assert_failed_cleanly(client, did, tmp_uploads, "AI 키", retryable=True)  # 키를 설정하면 다시 처리 가능
 
 
 def test_unexpected_error_hides_internal_details(client, tmp_uploads, monkeypatch):
@@ -136,7 +138,8 @@ def test_unexpected_error_hides_internal_details(client, tmp_uploads, monkeypatc
     assert st["status"] == "failed"
     assert "secret" not in st["error_message"] and "XYZ" not in st["error_message"]
     assert chunks_of(did) == []
-    assert not list(tmp_uploads.rglob("*.*"))
+    assert len(list(tmp_uploads.rglob("*.*"))) == 1  # 일시적 오류일 수 있어 원본을 남겨 '다시 시도'를 허용
+    assert client.get(f"/api/v1/documents/{did}").json()["can_retry"] is True
 
 
 def test_document_deleted_during_processing_is_handled(client, tmp_uploads, monkeypatch):

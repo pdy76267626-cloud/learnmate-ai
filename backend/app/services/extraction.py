@@ -8,7 +8,11 @@ from app.core.config import settings
 
 
 class ProcessingError(Exception):
-    """사용자에게 그대로 보여줄 수 있는 처리 실패 사유."""
+    """사용자에게 그대로 보여줄 수 있는 처리 실패 사유. 같은 파일로 다시 해도 소용없는 경우(스캔본·분량 초과 등)."""
+
+
+class RetryableError(ProcessingError):
+    """시간이 지나거나 설정을 고치면 같은 파일로 다시 처리할 수 있는 실패(AI 호출 한도·일시 오류·키 미설정 등)."""
 
 
 def extract_pages(path: str | Path, file_type: str) -> list[tuple[int | None, str]]:

@@ -32,8 +32,17 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
 }
 
-function Row({ doc, onDelete }: { doc: DocumentItem; onDelete: (id: string) => void }) {
+function Row({
+  doc,
+  onDelete,
+  onRetry,
+}: {
+  doc: DocumentItem;
+  onDelete: (id: string) => void;
+  onRetry: (id: string) => Promise<void>;
+}) {
   const [confirming, setConfirming] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   return (
     <li className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
@@ -61,6 +70,9 @@ function Row({ doc, onDelete }: { doc: DocumentItem; onDelete: (id: string) => v
         {doc.status === "failed" && doc.error_message && (
           <p className="mt-1 text-sm text-red-600 dark:text-red-400">{doc.error_message}</p>
         )}
+        {doc.status === "failed" && !doc.can_retry && (
+          <p className="mt-1 text-xs text-zinc-500">이 자료는 다시 시도해도 처리되지 않아요. 삭제한 뒤 파일을 확인해서 다시 올려 주세요.</p>
+        )}
       </div>
       <div className="flex shrink-0 gap-2 text-sm">
         {doc.status === "completed" && !confirming && (
@@ -70,6 +82,20 @@ function Row({ doc, onDelete }: { doc: DocumentItem; onDelete: (id: string) => v
           >
             열기
           </Link>
+        )}
+        {doc.status === "failed" && doc.can_retry && !confirming && (
+          <button
+            onClick={async () => {
+              setRetrying(true);
+              await onRetry(doc.id);
+              setRetrying(false);
+            }}
+            disabled={retrying}
+            aria-label={`${doc.title} 다시 시도`}
+            className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {retrying ? "요청 중…" : "다시 시도"}
+          </button>
         )}
         {confirming ? (
           <>
@@ -103,9 +129,11 @@ function Row({ doc, onDelete }: { doc: DocumentItem; onDelete: (id: string) => v
 export function DocumentList({
   docs,
   onDelete,
+  onRetry,
 }: {
   docs: DocumentItem[] | null;
   onDelete: (id: string) => void;
+  onRetry: (id: string) => Promise<void>;
 }) {
   if (docs === null) {
     return (
@@ -126,7 +154,7 @@ export function DocumentList({
   return (
     <ul className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950">
       {docs.map((d) => (
-        <Row key={d.id} doc={d} onDelete={onDelete} />
+        <Row key={d.id} doc={d} onDelete={onDelete} onRetry={onRetry} />
       ))}
     </ul>
   );

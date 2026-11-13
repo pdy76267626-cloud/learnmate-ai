@@ -8,7 +8,7 @@ import { useDocuments } from "@/hooks/useDocuments";
 import { SUBJECTS } from "@/types";
 
 export function DocumentsView() {
-  const { docs, error, upload, remove } = useDocuments();
+  const { docs, error, upload, remove, retry } = useDocuments();
   const [filter, setFilter] = useState<string>("전체");
   const shown = docs && filter !== "전체" ? docs.filter((d) => d.subject === filter) : docs;
 
@@ -42,7 +42,7 @@ export function DocumentsView() {
             {error}
           </p>
         )}
-        <DocumentList docs={shown} onDelete={remove} />
+        <DocumentList docs={shown} onDelete={remove} onRetry={retry} />
       </div>
     </AppShell>
   );

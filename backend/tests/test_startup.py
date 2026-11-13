@@ -81,3 +81,12 @@ def test_startup_cleanup_fails_fast_when_a_stuck_document_row_is_locked(monkeypa
     run_startup_cleanup()  # 잠금이 풀리면 정상 처리
     with SessionLocal() as db:
         assert db.query(Document).filter(Document.status == "failed").count() == 1
+
+
+def test_database_url_is_normalized_for_psycopg():
+    from app.core.config import normalize_database_url as n
+
+    assert n("postgresql://u:p@h:5432/db") == "postgresql+psycopg://u:p@h:5432/db"
+    assert n("postgres://u:p@h:5432/db") == "postgresql+psycopg://u:p@h:5432/db"
+    assert n('  "postgresql://u:p@h/db"  ') == "postgresql+psycopg://u:p@h/db"
+    assert n("postgresql+psycopg://u:p@h/db") == "postgresql+psycopg://u:p@h/db"

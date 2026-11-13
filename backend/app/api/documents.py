@@ -75,6 +75,29 @@ def get_status(
     return svc.get_owned_document(db, user.id, document_id)
 
 
+@router.post("/{document_id}/retry", response_model=DocumentOut, status_code=status.HTTP_202_ACCEPTED)
+def retry_document(
+    document_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """AI 한도·일시 오류 등으로 실패한 자료를 다시 올리지 않고 같은 원본으로 다시 처리한다."""
+    doc = svc.get_owned_document(db, user.id, document_id)
+    if doc.status == "processing":  # 이미 진행 중이면 중복 작업 없이 현재 상태를 돌려준다
+        return doc
+    if not doc.can_retry:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "다시 처리할 수 없는 자료입니다. 삭제 후 다시 업로드해 주세요.",
+        )
+    check_upload_rate_limit(user.id)  # 임베딩 호출이 다시 생기므로 업로드와 같은 한도
+    doc.status, doc.error_message = "processing", None
+    db.commit()
+    background_tasks.add_task(process_document, doc.id)
+    return doc
+
+
 @router.post(
     "/{document_id}/summary", response_model=DocumentDetailOut, status_code=status.HTTP_202_ACCEPTED
 )

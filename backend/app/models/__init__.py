@@ -1,3 +1,4 @@
+import os
 import uuid
 from datetime import datetime
 
@@ -63,6 +64,11 @@ class Document(Base):
     chunks: Mapped[list["DocumentChunk"]] = relationship(
         back_populates="document", cascade="all, delete-orphan", passive_deletes=True
     )
+
+    @property
+    def can_retry(self) -> bool:
+        """실패했고 원본이 아직 남아 있으면 '다시 시도'로 같은 파일을 다시 처리할 수 있다."""
+        return self.status == "failed" and bool(self.file_path) and os.path.exists(self.file_path)
 
 
 class DocumentChunk(Base):

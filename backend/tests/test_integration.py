@@ -124,7 +124,7 @@ def fill(path):
 def test_route_inventory_is_known():
     """라우트가 늘거나 줄면 이 테스트가 알려 준다 → 새 엔드포인트의 인증·격리 점검을 같이 추가할 것."""
     routes = set(openapi_routes())
-    assert len(routes) == 32, sorted(routes)
+    assert len(routes) == 33, sorted(routes)
     assert PUBLIC <= routes
 
 
@@ -466,7 +466,7 @@ def test_unexpected_ai_failures_never_leak_and_never_leave_work_stuck(alice, ai,
     assert alice.get(f"{API}/analytics/advice").json()["advice"]["summary"] == "가짜 조언"  # 이전 조언 보존
 
 
-def test_embedding_failure_on_upload_marks_document_failed_without_chunks(alice, monkeypatch):
+def test_embedding_failure_on_upload_marks_document_failed_without_chunks_and_keeps_file_for_retry(alice, monkeypatch):
     class BadEmbedder:
         def embed_documents(self, texts):
             raise RuntimeError(SECRET)
@@ -479,8 +479,11 @@ def test_embedding_failure_on_upload_marks_document_failed_without_chunks(alice,
     assert counts()["DocumentChunk"] == 0
     import os
 
-    assert [f for _, _, fs in os.walk(settings.upload_dir) for f in fs] == []  # 실패해도 원본이 남지 않는다
+    # 예상 밖 오류는 일시적일 수 있어 원본을 남기고 '다시 시도'를 허용한다. 문서를 지우면 원본도 사라진다.
+    assert d["can_retry"] is True
+    assert len([f for _, _, fs in os.walk(settings.upload_dir) for f in fs]) == 1
     assert alice.delete(f"{API}/documents/{r.json()['id']}").status_code == 204
+    assert [f for _, _, fs in os.walk(settings.upload_dir) for f in fs] == []
 
 
 def test_background_work_on_a_deleted_document_is_harmless(alice, ai):

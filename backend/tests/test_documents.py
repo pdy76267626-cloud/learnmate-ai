@@ -164,7 +164,8 @@ def test_restart_marks_stuck_documents_failed(client, tmp_uploads, no_pipeline):
 
     assert fail_interrupted_documents() == 1
     st = client.get(f"/api/v1/documents/{did}/status").json()
-    assert st["status"] == "failed" and "재시작" in st["error_message"]
-    assert not list(tmp_uploads.rglob("*.pdf"))
+    assert st["status"] == "failed" and "재시작" in st["error_message"] and "다시 시도" in st["error_message"]
+    assert len(list(tmp_uploads.rglob("*.pdf"))) == 1  # 원본을 남겨 두어 '다시 시도'로 이어 처리할 수 있다
+    assert client.get(f"/api/v1/documents/{did}").json()["can_retry"] is True
     with SessionLocal() as db:
         assert db.get(Document, uuid.UUID(did)).chunk_count == 0

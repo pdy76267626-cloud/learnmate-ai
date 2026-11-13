@@ -18,6 +18,7 @@ class DocumentOut(BaseModel):
     chunk_count: int
     concepts: list[str]
     summary_status: str | None = None
+    can_retry: bool = False  # 실패했지만 원본이 남아 있어 '다시 시도'가 가능
     created_at: datetime
 
 

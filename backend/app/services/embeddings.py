@@ -6,7 +6,7 @@ import time
 from typing import Protocol
 
 from app.core.config import settings
-from app.services.extraction import ProcessingError
+from app.services.extraction import ProcessingError, RetryableError
 
 log = logging.getLogger(__name__)
 
@@ -55,7 +55,7 @@ class GeminiEmbedder:
                 if not retryable:
                     raise
                 if attempt == max_retries:
-                    raise ProcessingError(
+                    raise RetryableError(
                         "AI 임베딩 호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요."
                     ) from e
                 log.warning("embedding retry %d after %s", attempt + 1, code)
@@ -76,5 +76,5 @@ class GeminiEmbedder:
 
 def get_embedder() -> Embedder:
     if not settings.gemini_api_key:
-        raise ProcessingError("AI 키가 설정되지 않아 문서를 처리할 수 없습니다. (서버 설정 필요)")
+        raise RetryableError("AI 키가 설정되지 않아 문서를 처리할 수 없습니다. (서버 설정 필요)")
     return GeminiEmbedder(settings.gemini_api_key)
