@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAttempts } from "@/hooks/useAttempts";
 import { ApiError } from "@/lib/api";
+import { identityOrder, randomOrders, remapResultItem, type Order } from "@/lib/shuffle";
 import type { AttemptResult, QuizDetail } from "@/types";
 
 const LABELS = ["①", "②", "③", "④"];
@@ -117,6 +118,8 @@ function ResultView({
 export function QuizSolver({ quiz }: { quiz: QuizDetail }) {
   const { attempts, submit, open } = useAttempts(quiz.id);
   const [picked, setPicked] = useState<Record<string, number>>({});
+  // 처음 풀 때는 저장된 보기 순서 그대로, 다시 풀 때마다 보기 순서를 새로 섞는다 (위치로 외우는 것 방지)
+  const [orders, setOrders] = useState<Record<string, Order> | null>(null);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -130,7 +133,12 @@ export function QuizSolver({ quiz }: { quiz: QuizDetail }) {
     setSubmitting(true);
     setError(null);
     try {
-      setResult(await submit(quiz.questions.map((q) => ({ question_id: q.id, selected: picked[q.id] }))));
+      const orderOf = (id: string, n: number) => orders?.[id] ?? identityOrder(n);
+      const res = await submit(
+        quiz.questions.map((q) => ({ question_id: q.id, selected: orderOf(q.id, q.options.length)[picked[q.id]] })),
+      );
+      // 결과 화면도 방금 풀 때 본 보기 순서로 보여준다
+      setResult({ ...res, items: res.items.map((it) => remapResultItem(it, orders?.[it.question_id])) });
       window.scrollTo({ top: 0 });
     } catch (err) {
       setError(msg(err));
@@ -192,6 +200,7 @@ export function QuizSolver({ quiz }: { quiz: QuizDetail }) {
           onRetry={() => {
             setResult(null);
             setPicked({});
+            setOrders(randomOrders(quiz.questions.map((q) => ({ id: q.id, n: q.options.length }))));
             setError(null);
             window.scrollTo({ top: 0 });
           }}
@@ -223,7 +232,7 @@ export function QuizSolver({ quiz }: { quiz: QuizDetail }) {
                   </span>
                 </legend>
                 <div className="mt-3 space-y-2 text-sm">
-                  {q.options.map((o, j) => (
+                  {(orders?.[q.id] ?? identityOrder(q.options.length)).map((k, j) => (
                     <label
                       key={j}
                       className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-900 ${
@@ -241,7 +250,7 @@ export function QuizSolver({ quiz }: { quiz: QuizDetail }) {
                       />
                       <span>
                         <span className="mr-2 text-zinc-500">{LABELS[j]}</span>
-                        {o}
+                        {q.options[k]}
                       </span>
                     </label>
                   ))}

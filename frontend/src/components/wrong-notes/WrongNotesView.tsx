@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/common/AppShell";
 import { useWrongNotes } from "@/hooks/useWrongNotes";
 import { ApiError } from "@/lib/api";
+import { randomOrders, remapResultItem, type Order } from "@/lib/shuffle";
 import type { ResultItem, WrongNote, WrongState } from "@/types";
 
 const LABELS = ["①", "②", "③", "④"];
@@ -94,10 +95,12 @@ function RetrySolver({
   onCancel,
 }: {
   items: WrongNote[];
-  onSubmit: (answers: { question_id: string; selected: number }[]) => Promise<void>;
+  onSubmit: (answers: { question_id: string; selected: number }[], orders: Record<string, Order>) => Promise<void>;
   onCancel: () => void;
 }) {
   const [picked, setPicked] = useState<Record<string, number>>({});
+  // 다시 풀기는 매번 보기 순서를 섞어서 보여준다 (위치로 외우는 것 방지). 채점은 원래 보기 번호로 한다.
+  const [orders] = useState(() => randomOrders(items.map((q) => ({ id: q.question_id, n: q.options.length }))));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const answered = items.filter((q) => picked[q.question_id] !== undefined).length;
@@ -109,7 +112,10 @@ function RetrySolver({
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit(items.map((q) => ({ question_id: q.question_id, selected: picked[q.question_id] })));
+      await onSubmit(
+        items.map((q) => ({ question_id: q.question_id, selected: orders[q.question_id][picked[q.question_id]] })),
+        orders,
+      );
     } catch (err) {
       setError(msg(err));
       setSubmitting(false);
@@ -134,7 +140,7 @@ function RetrySolver({
                 </span>
               </legend>
               <div className="mt-3 space-y-2 text-sm">
-                {q.options.map((o, j) => (
+                {orders[q.question_id].map((k, j) => (
                   <label
                     key={j}
                     className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-900 ${
@@ -152,7 +158,7 @@ function RetrySolver({
                     />
                     <span>
                       <span className="mr-2 text-zinc-500">{LABELS[j]}</span>
-                      {o}
+                      {q.options[k]}
                     </span>
                   </label>
                 ))}
@@ -275,9 +281,10 @@ export function WrongNotesView() {
           <RetrySolver
             items={mode.items}
             onCancel={() => setMode({ kind: "list" })}
-            onSubmit={async (answers) => {
+            onSubmit={async (answers, orders) => {
               const r = await retry(answers);
-              setMode({ kind: "result", score: r.score, total: r.total, items: r.items });
+              const items = r.items.map((it) => remapResultItem(it, orders[it.question_id]));
+              setMode({ kind: "result", score: r.score, total: r.total, items });
               window.scrollTo({ top: 0 });
             }}
           />
