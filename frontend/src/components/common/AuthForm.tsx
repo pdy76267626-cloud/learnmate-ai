@@ -35,9 +35,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 dark:border-zinc-700 dark:bg-zinc-900";
 
   return (
-    <main className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-black">
-      <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-        <h1 className="text-2xl font-semibold tracking-tight">LearnMate AI</h1>
+    <main className="flex flex-1 items-center justify-center px-4 py-12">
+      <div className="pad-sheet w-full max-w-sm pb-8 pl-16 pr-8 pt-12">
+        <h1 className="text-3xl">LearnMate AI</h1>
         <p className="mt-1 text-sm text-zinc-500">
           {isSignup ? "계정을 만들고 학습을 시작하세요." : "다시 오신 것을 환영합니다."}
         </p>

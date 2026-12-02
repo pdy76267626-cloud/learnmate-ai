@@ -18,12 +18,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="pad-binding" aria-hidden="true" />
+      <header className="pad-header">
         {/* 모바일: 1행 로고+로그아웃, 2행 메뉴(글자가 중간에서 줄바꿈되지 않게). sm 이상: 한 줄 */}
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:h-14 sm:flex-nowrap sm:py-0">
           <Link
             href="/dashboard"
-            className="whitespace-nowrap font-semibold tracking-tight"
+            className="font-hand whitespace-nowrap text-2xl font-bold leading-none"
           >
             LearnMate AI
           </Link>
@@ -35,11 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={n.href}
                   href={n.href}
                   aria-current={active ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-md px-3 py-1.5 ${
-                    active
-                      ? "bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                      : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
-                  }`}
+                  className="nav-tab whitespace-nowrap"
                 >
                   {n.label}
                 </Link>
@@ -47,12 +44,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="hidden whitespace-nowrap text-zinc-500 sm:inline">
+            <span className="hidden whitespace-nowrap text-zinc-600 sm:inline">
               {user ? `${user.nickname} 님` : ""}
             </span>
             <button
               onClick={logout}
-              className="whitespace-nowrap rounded-lg border border-zinc-300 px-3 py-1.5 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+              className="whitespace-nowrap rounded-lg border border-zinc-400 bg-white px-3 py-1.5 hover:bg-zinc-100"
             >
               로그아웃
             </button>

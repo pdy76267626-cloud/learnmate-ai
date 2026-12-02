@@ -1,27 +1,169 @@
 @import "tailwindcss";
 
+/*
+  디자인 콘셉트: 뜯어 쓰는 노란 줄 노트(리갈 패드).
+  - 색은 Tailwind 팔레트(zinc, indigo)를 종이·연필·볼펜 색으로 바꿔서, 기존 화면의 클래스는 그대로 두고 분위기만 바꾼다.
+  - 노트 느낌이라 밝은 테마 하나만 쓴다 (다크 모드 끔).
+*/
+
+/* 다크 모드 끔: data-theme="night"를 쓰지 않는 한 dark: 스타일은 적용되지 않는다 */
+@custom-variant dark (&:where([data-theme="night"], [data-theme="night"] *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #fbf0a0; /* 노란 노트 종이 */
+  --paper-hi: #fffbe3; /* 카드·입력칸 (더 밝은 종이) */
+  --rule: rgba(66, 108, 186, 0.28); /* 파란 줄 */
+  --margin-red: rgba(205, 70, 62, 0.6); /* 빨간 여백선 */
+  --ink: #1f2a44; /* 펜 잉크 */
+  --graphite: #c9bb78; /* 연필 선 */
+  --line: 32px; /* 줄 간격 */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+@theme {
+  --color-white: #fffbe3;
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+
+  /* 중립색: 종이와 연필 (50 밝음 → 950 어두움) */
+  --color-zinc-50: #fff9d6;
+  --color-zinc-100: #f6ecae;
+  --color-zinc-200: #e6d98f;
+  --color-zinc-300: #cfc07a;
+  --color-zinc-400: #a39a6e;
+  --color-zinc-500: #6b6540;
+  --color-zinc-600: #54502f;
+  --color-zinc-700: #3e3b26;
+  --color-zinc-800: #2c2a1c;
+  --color-zinc-900: #1f1e14;
+  --color-zinc-950: #15140d;
+
+  /* 강조색: 볼펜 파랑 */
+  --color-indigo-50: #e9eefc;
+  --color-indigo-100: #d5defa;
+  --color-indigo-200: #b2c3f1;
+  --color-indigo-300: #869fe4;
+  --color-indigo-400: #5a7dd6;
+  --color-indigo-500: #3a5fc4;
+  --color-indigo-600: #2548b3;
+  --color-indigo-700: #1c3a94;
+  --color-indigo-800: #172f78;
+  --color-indigo-900: #14285f;
+  --color-indigo-950: #0e1c42;
+
   --font-sans: "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR",
     "Malgun Gothic", sans-serif;
+  --font-hand: "Gaegu", "Nanum Pen Script", "Segoe Print", "Comic Sans MS", cursive;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  background-color: var(--paper);
+  /* 가로 줄 */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--line) - 1px),
+    var(--rule) calc(var(--line) - 1px),
+    var(--rule) var(--line)
+  );
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+/* 왼쪽 빨간 이중 여백선 (내용 뒤에 깔림) */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: max(8px, calc(50% - 32rem - 28px));
+  width: 5px;
+  border-left: 1px solid var(--margin-red);
+  border-right: 1px solid var(--margin-red);
+  pointer-events: none;
+  z-index: -1;
+}
+
+::selection {
+  background: rgba(255, 170, 80, 0.45);
+}
+
+/* 손글씨 제목 */
+h1,
+h2,
+h3 {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+/* ── 위쪽: 노트 제본 띠 + 뜯는 선 ───────────────────────── */
+.pad-binding {
+  height: 14px;
+  background: linear-gradient(#7a2b2b, #9b3a36 55%, #6d2525);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+.pad-header {
+  background: #f3e47f;
+  border-bottom: 3px dotted #a89a50; /* 뜯는 선(점선) */
+  box-shadow: 0 4px 0 rgba(120, 100, 30, 0.12);
+}
+
+/* 메뉴: 형광펜으로 칠한 현재 위치 */
+.nav-tab {
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  line-height: 1.5rem;
+  border-radius: 4px;
+  padding: 0.25rem 0.7rem;
+  color: var(--ink);
+}
+.nav-tab:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+.nav-tab[aria-current="page"] {
+  font-weight: 700;
+  background: linear-gradient(transparent 52%, rgba(255, 128, 92, 0.6) 52%, rgba(255, 128, 92, 0.6) 92%, transparent 92%);
+}
+
+/* ── 카드: 노트 위에 붙인 종이 쪽지 ──────────────────────── */
+.rounded-xl.border.bg-white,
+.rounded-2xl.border.bg-white {
+  border-color: var(--graphite);
+  box-shadow: 2px 3px 0 rgba(120, 100, 30, 0.14);
+}
+
+/* ── 로그인·회원가입: 한 장 뜯어 놓은 노트 ──────────────── */
+.pad-sheet {
+  position: relative;
+  background-color: var(--paper-hi);
+  border: 1px solid var(--graphite);
+  border-radius: 4px;
+  box-shadow: 4px 6px 0 rgba(120, 100, 30, 0.14), 0 22px 30px -12px rgba(90, 70, 0, 0.25);
+}
+/* 위쪽 구멍 뚫린 뜯는 선 */
+.pad-sheet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  background: radial-gradient(circle at 14px 11px, var(--paper) 0 4px, var(--graphite) 4px 5px, transparent 5px) 0 0 / 28px 22px space no-repeat;
+  border-bottom: 1px dotted var(--graphite);
+}
+/* 왼쪽 빨간 여백선 */
+.pad-sheet::after {
+  content: "";
+  position: absolute;
+  top: 22px;
+  bottom: 0;
+  left: 44px;
+  width: 4px;
+  border-left: 1px solid var(--margin-red);
+  border-right: 1px solid var(--margin-red);
+  pointer-events: none;
 }
