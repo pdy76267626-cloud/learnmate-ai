@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { useUser } from "@/hooks/useUser";
 
 const NAV = [
@@ -44,6 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
+            <ThemeToggle />
             <span className="hidden whitespace-nowrap text-zinc-600 sm:inline">
               {user ? `${user.nickname} 님` : ""}
             </span>

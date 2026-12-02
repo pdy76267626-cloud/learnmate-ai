@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { api, ApiError } from "@/lib/api";
 import type { User } from "@/types";
 
@@ -36,6 +37,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-12">
+      <ThemeToggle className="theme-toggle-float" />
       <div className="pad-sheet w-full max-w-sm pb-8 pl-16 pr-8 pt-12">
         <h1 className="text-3xl">LearnMate AI</h1>
         <p className="mt-1 text-sm text-zinc-500">

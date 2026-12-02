@@ -8,8 +8,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
+    <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
       <head>
+        {/* 저장된 테마(칠판)를 화면이 그려지기 전에 적용해서 깜빡임을 막는다 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{if(localStorage.getItem("lm-theme")==="chalk")document.documentElement.setAttribute("data-theme","chalk")}catch(e){}',
+          }}
+        />
         {/* 손글씨 제목용 글꼴. 못 불러오면 기본 손글씨 계열 글꼴로 대신 표시된다 */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
