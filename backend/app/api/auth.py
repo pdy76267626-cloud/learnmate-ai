@@ -32,7 +32,7 @@ from app.schemas.auth import (
     SignupResponse,
     UserOut,
 )
-from app.services.mailer import send_password_reset_email
+from app.services.mailer import email_reset_available, send_password_reset_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -111,11 +111,23 @@ def _apply_new_password(db: Session, user: User, new_password: str) -> None:
     db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id))
 
 
+@router.get("/features")
+def auth_features():
+    """로그인 전 화면이 어떤 비밀번호 찾기 방법을 보여 줄지 정한다 (복구 코드는 항상 가능)."""
+    return {"email_reset": email_reset_available()}
+
+
 @router.post("/forgot-password", response_model=MessageOut)
 def forgot_password(
     body: ForgotPasswordRequest, background: BackgroundTasks, db: Session = Depends(get_db)
 ):
     """가입 여부와 상관없이 항상 같은 응답을 준다 (계정 존재 여부 노출 방지)."""
+    if not email_reset_available():
+        # 메일을 보낼 수 없는 배포 환경: 토큰을 만들지 않고, 복구 코드를 쓰라고 알려 준다
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "이메일 재설정은 현재 사용할 수 없습니다. '복구 코드로' 탭에서 비밀번호를 다시 설정해 주세요.",
+        )
     email = body.email.lower()
     # 같은 주소로 반복 요청해 메일함을 채우거나 무료 메일 한도를 소진하는 것을 막는다
     check_keyed_limit("forgot-email", email, 3, 3600, "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.")

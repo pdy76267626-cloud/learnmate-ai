@@ -18,6 +18,13 @@ from app.core.config import settings
 log = logging.getLogger("learnmate.mail")
 
 
+def email_reset_available() -> bool:
+    """이메일 재설정을 쓸 수 있는가. 메일 설정이 있거나, 개발 환경(링크를 로그에 남김)이면 True.
+    배포(HTTPS)인데 메일 설정이 없으면 False -> 링크가 로그에 남지도 않고, 화면에서도 이 방법을 숨긴다."""
+    configured = bool(settings.brevo_api_key or settings.smtp_host)
+    return configured or not settings.cookie_secure
+
+
 def build_reset_link(token: str) -> str:
     return f"{settings.app_base_url.rstrip('/')}/reset-password?token={token}"
 

@@ -38,6 +38,7 @@ PUBLIC = {
     ("POST", f"{API}/auth/login"),
     ("POST", f"{API}/auth/logout"),
     # 비밀번호 찾기: 로그인 전에 쓰는 API (계정 존재 여부 비노출·횟수 제한은 test_account_recovery.py 에서 검증)
+    ("GET", f"{API}/auth/features"),
     ("POST", f"{API}/auth/forgot-password"),
     ("POST", f"{API}/auth/reset-password"),
     ("POST", f"{API}/auth/reset-with-recovery"),
@@ -134,7 +135,7 @@ def fill(path):
 def test_route_inventory_is_known():
     """라우트가 늘거나 줄면 이 테스트가 알려 준다 → 새 엔드포인트의 인증·격리 점검을 같이 추가할 것."""
     routes = set(openapi_routes())
-    assert len(routes) == 39, sorted(routes)
+    assert len(routes) == 40, sorted(routes)
     assert PUBLIC <= routes
 
 

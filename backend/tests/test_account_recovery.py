@@ -263,3 +263,30 @@ def test_brevo_failure_does_not_raise_or_leak_key(monkeypatch, caplog):
     with caplog.at_level("ERROR", logger="learnmate.mail"):
         mailer.send_password_reset_email("user@example.com", "TOKEN123")
     assert "SECRETKEY" not in caplog.text
+
+
+def test_email_reset_hidden_and_blocked_when_production_without_mail(client, outbox, monkeypatch):
+    """배포(HTTPS)인데 메일 설정이 없으면: 화면에서 이메일 방법을 숨기고, 요청도 거절하며, 토큰을 만들지 않는다."""
+    signup(client)
+    monkeypatch.setattr("app.services.mailer.settings.cookie_secure", True)
+    monkeypatch.setattr("app.services.mailer.settings.brevo_api_key", "")
+    monkeypatch.setattr("app.services.mailer.settings.smtp_host", "")
+    assert client.get("/api/v1/auth/features").json() == {"email_reset": False}
+    r = client.post("/api/v1/auth/forgot-password", json={"email": "a@example.com"})
+    assert r.status_code == 503 and "복구 코드" in r.json()["detail"]
+    assert outbox == []
+    with SessionLocal() as db:
+        assert db.scalar(select(PasswordResetToken)) is None
+    # 복구 코드 방식은 그대로 쓸 수 있다
+    code = client.post("/api/v1/auth/recovery-code", json={"password": "password123"}).json()["recovery_code"]
+    ok = client.post(
+        "/api/v1/auth/reset-with-recovery",
+        json={"email": "a@example.com", "recovery_code": code, "new_password": "brand-new-pass1"},
+    )
+    assert ok.status_code == 200
+
+
+def test_email_reset_shown_when_mail_configured_in_production(client, monkeypatch):
+    monkeypatch.setattr("app.services.mailer.settings.cookie_secure", True)
+    monkeypatch.setattr("app.services.mailer.settings.brevo_api_key", "KEY")
+    assert client.get("/api/v1/auth/features").json() == {"email_reset": True}

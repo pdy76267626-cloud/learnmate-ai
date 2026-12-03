@@ -11,14 +11,24 @@ import type { RecoveryCodeResult } from "@/types";
 type Mode = "email" | "code";
 
 export function ForgotPasswordView() {
-  const [mode, setMode] = useState<Mode>("email");
+  const [mode, setMode] = useState<Mode>("code");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [newCode, setNewCode] = useState<string | null>(null);
+  // 메일 발송이 설정되지 않은 서버에서는 이메일 방법을 숨기고 복구 코드만 보여 준다 (기본은 숨김)
+  const [emailEnabled, setEmailEnabled] = useState(false);
 
   useEffect(() => {
     warmUpServer();
+    api<{ email_reset: boolean }>("/auth/features")
+      .then((f) => {
+        if (f.email_reset) {
+          setEmailEnabled(true);
+          setMode("email");
+        }
+      })
+      .catch(() => {});
   }, []);
 
   function switchMode(m: Mode) {
@@ -86,6 +96,7 @@ export function ForgotPasswordView() {
 
   return (
     <AuthLayout subtitle="비밀번호를 잊으셨나요? 아래 방법으로 다시 설정할 수 있어요.">
+      {emailEnabled && (
       <div role="tablist" aria-label="찾는 방법" className="mt-5 grid grid-cols-2 gap-1 rounded-lg border border-zinc-300 p-1 text-sm">
         {(
           [
@@ -105,8 +116,9 @@ export function ForgotPasswordView() {
           </button>
         ))}
       </div>
+      )}
 
-      {mode === "email" ? (
+      {emailEnabled && mode === "email" ? (
         <form onSubmit={onEmail} className="mt-5 space-y-4">
           <p className="text-xs text-zinc-500">가입한 이메일로 재설정 링크를 보내 드려요. 링크는 30분 동안, 한 번만 쓸 수 있어요.</p>
           <label className="block text-sm">
