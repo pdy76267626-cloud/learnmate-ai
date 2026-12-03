@@ -19,3 +19,12 @@ services:
         value: "true"
       - key: GEMINI_API_KEY
         sync: false
+      - key: CHAT_MODEL
+        value: gemini-3.5-flash-lite
+      # 비밀번호 찾기(재설정 메일). docs/deploy.md 의 "비밀번호 찾기 메일 설정" 참고
+      - key: APP_BASE_URL
+        sync: false # 프론트(Vercel) 주소. 예) https://learnmate-ai.vercel.app
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

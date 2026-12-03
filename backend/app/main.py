@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.core.config import DEV_JWT_SECRET, settings
 from app.api import ai, analytics, auth, documents, notes, quizzes, wrong_notes
 from sqlalchemy.exc import OperationalError
 
@@ -22,8 +23,15 @@ def run_startup_cleanup() -> None:
         raise
 
 
+def check_production_settings() -> None:
+    """HTTPS(배포) 설정인데 기본 JWT 비밀키 그대로면 누구나 로그인 쿠키를 위조할 수 있으므로 시작을 막는다."""
+    if settings.cookie_secure and settings.jwt_secret == DEV_JWT_SECRET:
+        raise RuntimeError("JWT_SECRET 이 기본값입니다. 배포 환경에서는 긴 무작위 문자열로 바꿔 주세요.")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    check_production_settings()
     init_db()
     run_startup_cleanup()
     yield
@@ -44,3 +52,15 @@ app.include_router(analytics.router, prefix="/api/v1")
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/v1/health/db")
+def health_db():
+    """DB까지 한 번 건드린다. 외부 핑(keep-alive)이 서버와 DB를 함께 깨어 있게 하는 용도."""
+    from sqlalchemy import text
+
+    from app.database.session import engine
+
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+    return {"status": "ok", "db": "ok"}

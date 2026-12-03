@@ -46,9 +46,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <ThemeToggle />
-            <span className="hidden whitespace-nowrap text-zinc-600 sm:inline">
-              {user ? `${user.nickname} 님` : ""}
-            </span>
+            <Link
+              href="/account"
+              aria-current={pathname.startsWith("/account") ? "page" : undefined}
+              className="nav-tab whitespace-nowrap"
+              title="계정 설정"
+            >
+              <span className="sm:hidden">계정</span>
+              <span className="hidden sm:inline">{user ? `${user.nickname} 님` : "계정"}</span>
+            </Link>
             <button
               onClick={logout}
               className="whitespace-nowrap rounded-lg border border-zinc-400 bg-white px-3 py-1.5 hover:bg-zinc-100"

@@ -37,6 +37,25 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     nickname: Mapped[str] = mapped_column(String(50))
     created_at: Mapped[datetime] = _created()
+    # 복구 코드는 원문을 저장하지 않고 SHA-256 해시만 저장한다 (가입 때 한 번만 보여 줌)
+    recovery_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # 비밀번호를 바꾸면 +1 → 이전에 발급된 로그인 쿠키가 모두 무효가 된다
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class PasswordResetToken(Base):
+    """이메일로 보낸 재설정 링크. 토큰 원문은 저장하지 않고 해시만 저장한다 (30분 유효, 1회용)."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = _created()
 
 
 class Document(Base):

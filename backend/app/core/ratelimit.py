@@ -33,3 +33,18 @@ def check_upload_rate_limit(user_id: uuid.UUID, now: float | None = None) -> Non
 
 def reset() -> None:
     _calls.clear()
+    _keyed.clear()
+
+
+_keyed: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+
+
+def check_keyed_limit(bucket: str, key: str, limit: int, window_seconds: int, message: str, now: float | None = None) -> None:
+    """임의의 키(예: 이메일)별 호출 제한. 비밀번호 찾기처럼 로그인 전 요청을 막는 데 쓴다."""
+    now = time.monotonic() if now is None else now
+    q = _keyed[(bucket, key)]
+    while q and now - q[0] >= window_seconds:
+        q.popleft()
+    if len(q) >= limit:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, message)
+    q.append(now)

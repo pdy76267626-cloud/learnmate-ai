@@ -17,6 +17,9 @@ def normalize_database_url(v):
     return url
 
 
+DEV_JWT_SECRET = "dev-only-secret-change-me-0123456789abcdef"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -41,11 +44,24 @@ class Settings(BaseSettings):
         return name
 
     database_url: str = "postgresql+psycopg://learnmate:learnmate@localhost:5432/learnmate"
-    jwt_secret: str = "dev-only-secret-change-me-0123456789abcdef"
+    jwt_secret: str = DEV_JWT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60 * 24  # 1일
     cookie_name: str = "access_token"
     cookie_secure: bool = False  # 배포(HTTPS)에서는 true
+
+    # 비밀번호 재설정
+    app_base_url: str = "http://localhost:3000"  # 재설정 링크에 들어갈 프론트 주소 (배포: https://<내 vercel 주소>)
+    reset_token_minutes: int = 30
+    # 메일 발송. 아래 둘 다 비어 있으면 메일을 보내지 않고 링크를 서버 로그에만 남긴다(개발용).
+    # 1) brevo_api_key: HTTPS(443)로 보내는 방식. Render 무료 플랜은 SMTP 포트가 막혀 있어서 배포에서는 이 방식을 쓴다.
+    brevo_api_key: str = ""
+    # 2) smtp_*: 전통적인 SMTP. 내 컴퓨터나 SMTP 포트가 열린 서버에서 쓴다.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = ""  # 예: LearnMate AI <no-reply@example.com>
     gemini_api_key: str = ""
 
     # 업로드 제한
@@ -62,7 +78,7 @@ class Settings(BaseSettings):
 
     # 질문/답변 (RAG)
     # 모델명은 시간이 지나면 바뀌므로 설정으로 둔다: python -m app.scripts.list_models 로 내 키로 쓸 수 있는 모델 확인
-    chat_model: str = "gemini-2.5-flash"
+    chat_model: str = "gemini-3.5-flash-lite"
     search_top_k: int = 5
     # 최고 유사도가 이 값 미만이면 LLM을 호출하지 않고 "근거 부족"으로 답한다.
     # 실제 임베딩 모델의 점수 분포에 의존하므로 /ai/search 로 관련/무관 질문 점수를 보고 조정한다 (Day 7에서 평가 세트로 튜닝).

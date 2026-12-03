@@ -21,7 +21,34 @@ function toMessage(detail: unknown, status: number): string {
     : `요청 처리 중 오류가 발생했습니다. (HTTP ${status})`;
 }
 
+/** 무료 서버는 한동안 안 쓰면 잠들어서 첫 요청이 오래 걸린다. 이 시간이 지나도 응답이 없으면 안내를 띄운다. */
+export const SLOW_AFTER_MS = 4000;
+export const SLOW_EVENT = "lm:slow-request";
+
+function notifySlow(delta: 1 | -1) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SLOW_EVENT, { detail: delta }));
+}
+
+/** 로그인 화면을 보는 동안 서버를 미리 깨운다 (응답은 쓰지 않는다). */
+export function warmUpServer() {
+  fetch("/api/v1/health", { cache: "no-store" }).catch(() => {});
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let slow = false;
+  const timer = setTimeout(() => {
+    slow = true;
+    notifySlow(1);
+  }, SLOW_AFTER_MS);
+  try {
+    return await request<T>(path, init);
+  } finally {
+    clearTimeout(timer);
+    if (slow) notifySlow(-1);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
     ...init,
     credentials: "same-origin",

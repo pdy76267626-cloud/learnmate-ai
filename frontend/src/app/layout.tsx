@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SlowServerNotice } from "@/components/common/SlowServerNotice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap"
         />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <SlowServerNotice />
+      </body>
     </html>
   );
 }

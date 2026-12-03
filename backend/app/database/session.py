@@ -24,6 +24,8 @@ def get_db() -> Iterator[Session]:
 
 # (테이블, 컬럼, 타입) — create_all 이후에 추가된 컬럼. 새 DB 에서는 이미 있으므로 건너뛴다.
 _ADDED_COLUMNS = [
+    ("users", "recovery_code_hash", "VARCHAR(64)"),
+    ("users", "token_version", "INTEGER NOT NULL DEFAULT 0"),
     ("chat_messages", "status", "VARCHAR(20)"),
     ("documents", "summary", "TEXT"),
     ("documents", "summary_status", "VARCHAR(20)"),

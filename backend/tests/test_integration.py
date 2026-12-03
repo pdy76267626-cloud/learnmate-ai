@@ -31,7 +31,17 @@ from tests.conftest import signup
 from tests.test_quizzes import good
 
 API = "/api/v1"
-PUBLIC = {("GET", f"{API}/health"), ("POST", f"{API}/auth/signup"), ("POST", f"{API}/auth/login"), ("POST", f"{API}/auth/logout")}
+PUBLIC = {
+    ("GET", f"{API}/health"),
+    ("GET", f"{API}/health/db"),
+    ("POST", f"{API}/auth/signup"),
+    ("POST", f"{API}/auth/login"),
+    ("POST", f"{API}/auth/logout"),
+    # 비밀번호 찾기: 로그인 전에 쓰는 API (계정 존재 여부 비노출·횟수 제한은 test_account_recovery.py 에서 검증)
+    ("POST", f"{API}/auth/forgot-password"),
+    ("POST", f"{API}/auth/reset-password"),
+    ("POST", f"{API}/auth/reset-with-recovery"),
+}
 TEXT = ("지도학습은 정답이 있는 데이터로 학습한다.\n\n과적합은 훈련 데이터에만 맞는 현상이다.\n\n" * 3).encode()
 
 
@@ -124,7 +134,7 @@ def fill(path):
 def test_route_inventory_is_known():
     """라우트가 늘거나 줄면 이 테스트가 알려 준다 → 새 엔드포인트의 인증·격리 점검을 같이 추가할 것."""
     routes = set(openapi_routes())
-    assert len(routes) == 33, sorted(routes)
+    assert len(routes) == 39, sorted(routes)
     assert PUBLIC <= routes
 
 

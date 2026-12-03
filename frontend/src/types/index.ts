@@ -4,6 +4,9 @@ export type User = {
   nickname: string;
 };
 
+export type RecoveryCodeResult = { recovery_code: string };
+export type SignupResult = User & { recovery_code: string };
+
 export const SUBJECTS = ["Python", "AI/ML", "Deep Learning", "RAG/LLM", "Computer Vision", "기타"] as const;
 export type Subject = (typeof SUBJECTS)[number];
 

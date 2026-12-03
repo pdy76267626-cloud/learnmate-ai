@@ -90,3 +90,17 @@ def test_database_url_is_normalized_for_psycopg():
     assert n("postgres://u:p@h:5432/db") == "postgresql+psycopg://u:p@h:5432/db"
     assert n('  "postgresql://u:p@h/db"  ') == "postgresql+psycopg://u:p@h/db"
     assert n("postgresql+psycopg://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
+
+
+def test_production_refuses_default_jwt_secret(monkeypatch):
+    import pytest
+
+    from app.core.config import DEV_JWT_SECRET
+    from app.main import check_production_settings
+
+    monkeypatch.setattr("app.main.settings.cookie_secure", True)
+    monkeypatch.setattr("app.main.settings.jwt_secret", DEV_JWT_SECRET)
+    with pytest.raises(RuntimeError, match="JWT_SECRET"):
+        check_production_settings()
+    monkeypatch.setattr("app.main.settings.jwt_secret", "x" * 40)
+    check_production_settings()  # 바꿔 두면 통과
